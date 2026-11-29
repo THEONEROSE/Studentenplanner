@@ -1,2 +1,11 @@
-# Studentenplanner
-Een rustig, privacyvriendelijk persoonlijk agenda- en schooldashboard met 8 wisselbare thema's, dark mode, overlapdetectie, tentamenplanning, multi-model AI-briefings en live synchronisatie met Google Calendar, Microsoft Outlook/Teams en schoolportalen (PortaalvoorTalent/Eduarte). Werkt als installeerbare PWA of als compacte ~410 KB draagbare app.
+# StudentPlanner
+
+Een snel, local-first persoonlijk agenda- en schooldashboard om lessen, tentamens, taken en agenda's overzichtelijk op één rustige plek te houden.
+
+### Belangrijkste functies
+- **Dagoverzicht (Home):** Automatische overlapdetectie (*clashes*), deadlines die eraan komen, top-3 focuspunten (*Lock in*), vrije tijdsloten en een interactief 7-daags roosteroverzicht.
+- **Agendasynchronisatie:** Koppel **Google Calendar**, **Microsoft Outlook & Teams** (met 1-klik *Join Teams*-links) en **PortaalvoorTalent / Eduarte / MyX / Canvas** via een beveiligde `.ics`-proxy met domein-allowlist.
+- **Studie & Vakken:** Pomodoro-focustimer, aftellen tot tentamens met leerstof-checklists, snelle studienotities en vakkenoverzicht met gemiddelde/studiepunten.
+- **Wisselbare AI Brief:** Werkt direct offline met *Smart Local Brief*, of schakel per vraag tussen Gemini, Claude, OpenAI, OpenRouter en lokale Ollama-modellen.
+- **8 Thema's + Dark Mode:** Natural, Noir, Notebook, Editorial, Japandi, Riviera, Seventies en Arcade — inclusief 1-klik Licht/Donker-knop en Shuffle.
+- **Privacy & Draagbaarheid:** Alle gegevens blijven lokaal in je browser, AI API-keys worden alleen per sessie bewaard, veilige 1-klik `.json`-back-up voor meerdere pc's, installeerbaar als PWA en verpakt in een compacte map van ~410 KB (`npm run pack`).
