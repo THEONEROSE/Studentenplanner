@@ -1,0 +1,598 @@
+import React, { useState } from 'react';
+import {
+  Calendar,
+  CheckCircle2,
+  CloudDownload,
+  Download,
+  GraduationCap,
+  HardDrive,
+  RefreshCw,
+  Upload,
+  Video,
+} from 'lucide-react';
+import { AgendaEvent, DashboardState, EventSource, SyncSettings } from '../types';
+import {
+  fetchAndParseIcs,
+  fetchGoogleCalendarEvents,
+  fetchMicrosoftGraphEvents,
+  parseIcsText,
+  requestGoogleCalendarToken,
+} from '../services/integrations';
+import { MAX_UPLOAD_BYTES, createPortableBackup } from '../utils/security';
+
+interface SyncViewProps {
+  state: DashboardState;
+  onUpdateSyncSettings: (patch: Partial<SyncSettings>) => void;
+  onImportEvents: (events: Omit<AgendaEvent, 'id'>[], replaceSource?: EventSource) => void;
+  onImportBackup: (rawJson: string) => void;
+}
+
+export const SyncView: React.FC<SyncViewProps> = ({
+  state,
+  onUpdateSyncSettings,
+  onImportEvents,
+  onImportBackup,
+}) => {
+  const { syncSettings } = state;
+
+  // Ephemeral OAuth access tokens (kept in memory only)
+  const [googleToken, setGoogleToken] = useState<string>('');
+  const [msToken, setMsToken] = useState<string>('');
+
+  const [statusMsg, setStatusMsg] = useState<{ tone: 'mint' | 'rose'; text: string } | null>(
+    null
+  );
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const stampNow = () =>
+    new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+  // 1. Google Calendar OAuth + Pull
+  const handleGoogleConnectAndSync = async () => {
+    if (!syncSettings.googleClientId.trim()) {
+      setStatusMsg({
+        tone: 'rose',
+        text: 'Enter your Google OAuth Client ID first (or use a Google Secret ICS URL below).',
+      });
+      return;
+    }
+    setBusy('google');
+    setStatusMsg(null);
+    try {
+      const token = googleToken || (await requestGoogleCalendarToken(syncSettings.googleClientId));
+      setGoogleToken(token);
+      const events = await fetchGoogleCalendarEvents(token, syncSettings.googleCalendarId);
+      onImportEvents(events, 'google');
+      onUpdateSyncSettings({ googleConnected: true, googleLastSync: stampNow() });
+      setStatusMsg({
+        tone: 'mint',
+        text: `Synced ${events.length} upcoming event${events.length === 1 ? '' : 's'} from Google Calendar.`,
+      });
+    } catch (err) {
+      setStatusMsg({
+        tone: 'rose',
+        text: err instanceof Error ? err.message : 'Google Calendar sync failed.',
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleGoogleIcsSync = async () => {
+    if (!syncSettings.googleIcsUrl.trim()) return;
+    setBusy('google-ics');
+    setStatusMsg(null);
+    try {
+      const events = await fetchAndParseIcs(syncSettings.googleIcsUrl, 'google', 'personal');
+      onImportEvents(events, 'google');
+      onUpdateSyncSettings({ googleConnected: true, googleLastSync: stampNow() });
+      setStatusMsg({
+        tone: 'mint',
+        text: `Imported ${events.length} event${events.length === 1 ? '' : 's'} from your Google ICS feed.`,
+      });
+    } catch (err) {
+      setStatusMsg({
+        tone: 'rose',
+        text: err instanceof Error ? err.message : 'Google ICS sync failed.',
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // 2. PortaalvoorTalent (Eduarte / talnet.myx.nl) ICS URL or .ics upload
+  const handlePortaalSync = async () => {
+    if (!syncSettings.portaalIcsUrl.trim()) {
+      setStatusMsg({
+        tone: 'rose',
+        text: 'Paste your PortaalvoorTalent / Eduarte / talnet.myx.nl iCal (.ics) link first.',
+      });
+      return;
+    }
+    setBusy('portaal');
+    setStatusMsg(null);
+    try {
+      const events = await fetchAndParseIcs(syncSettings.portaalIcsUrl, 'portaal', 'class');
+      onImportEvents(events, 'portaal');
+      onUpdateSyncSettings({ portaalLastSync: stampNow() });
+      setStatusMsg({
+        tone: 'mint',
+        text: `Synced ${events.length} school lessons from PortaalvoorTalent.`,
+      });
+    } catch (err) {
+      setStatusMsg({
+        tone: 'rose',
+        text: err instanceof Error ? err.message : 'PortaalvoorTalent sync failed.',
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleIcsFileUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    source: EventSource,
+    category: AgendaEvent['category']
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setStatusMsg({ tone: 'rose', text: 'Calendar file exceeds the 2 MB upload limit.' });
+      e.target.value = '';
+      return;
+    }
+    try {
+      const text = await file.text();
+      const events = parseIcsText(text, source, category);
+      onImportEvents(events, source);
+      if (source === 'portaal') onUpdateSyncSettings({ portaalLastSync: stampNow() });
+      if (source === 'outlook') onUpdateSyncSettings({ microsoftLastSync: stampNow() });
+      setStatusMsg({
+        tone: 'mint',
+        text: `Imported ${events.length} events from ${file.name}.`,
+      });
+    } catch (err) {
+      setStatusMsg({
+        tone: 'rose',
+        text: err instanceof Error ? err.message : 'Could not read .ics file.',
+      });
+    }
+    e.target.value = '';
+  };
+
+  // 3. Microsoft Outlook & Teams (Graph API token OR Outlook ICS)
+  const handleMicrosoftGraphSync = async () => {
+    if (!msToken.trim()) {
+      setStatusMsg({
+        tone: 'rose',
+        text: 'Paste a Microsoft Graph access token (from Graph Explorer or Azure App) or use your Outlook ICS link below.',
+      });
+      return;
+    }
+    setBusy('microsoft');
+    setStatusMsg(null);
+    try {
+      const events = await fetchMicrosoftGraphEvents(msToken);
+      onImportEvents(events, 'outlook');
+      onUpdateSyncSettings({ microsoftConnected: true, microsoftLastSync: stampNow() });
+      const teamsCount = events.filter((e) => e.source === 'teams').length;
+      setStatusMsg({
+        tone: 'mint',
+        text: `Synced ${events.length} Outlook events (${teamsCount} Microsoft Teams meeting${
+          teamsCount === 1 ? '' : 's'
+        } with direct Join links).`,
+      });
+    } catch (err) {
+      setStatusMsg({
+        tone: 'rose',
+        text: err instanceof Error ? err.message : 'Microsoft Graph sync failed.',
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleOutlookIcsSync = async () => {
+    if (!syncSettings.outlookIcsUrl.trim()) return;
+    setBusy('outlook-ics');
+    setStatusMsg(null);
+    try {
+      const events = await fetchAndParseIcs(syncSettings.outlookIcsUrl, 'outlook', 'class');
+      onImportEvents(events, 'outlook');
+      onUpdateSyncSettings({ microsoftConnected: true, microsoftLastSync: stampNow() });
+      setStatusMsg({
+        tone: 'mint',
+        text: `Synced ${events.length} Outlook & Teams events from your ICS feed.`,
+      });
+    } catch (err) {
+      setStatusMsg({
+        tone: 'rose',
+        text: err instanceof Error ? err.message : 'Outlook ICS sync failed.',
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-5">
+      {statusMsg && (
+        <div
+          className="rounded-[14px] px-4 py-3 text-[13px] font-semibold border flex items-center gap-2"
+          style={{
+            backgroundColor: `var(--tint-${statusMsg.tone}-bg)`,
+            borderColor: `var(--tint-${statusMsg.tone}-border)`,
+            color: `var(--tint-${statusMsg.tone}-ink)`,
+          }}
+        >
+          <CheckCircle2 size={16} strokeWidth={2} className="shrink-0" />
+          <span>{statusMsg.text}</span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+        {/* CARD 1: GOOGLE CALENDAR API */}
+        <section className="surface-card p-5 flex flex-col gap-3.5">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div
+                className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: 'var(--tint-sky-bg)',
+                  color: 'var(--tint-sky-ink)',
+                }}
+              >
+                <Calendar size={17} strokeWidth={2} />
+              </div>
+              <div>
+                <h2 className="text-[16px] font-bold">Google Calendar API</h2>
+                <p className="text-[12px]" style={{ color: 'var(--ink-muted)' }}>
+                  Pull your upcoming Google Calendar events directly into your unified Agenda
+                </p>
+              </div>
+            </div>
+            {syncSettings.googleLastSync && (
+              <span
+                className="text-[11px] font-bold px-2.5 py-0.5 rounded-full tabular-nums shrink-0"
+                style={{
+                  backgroundColor: 'var(--tint-sky-bg)',
+                  color: 'var(--tint-sky-ink)',
+                }}
+              >
+                Synced {syncSettings.googleLastSync}
+              </span>
+            )}
+          </div>
+
+          <div>
+            <label className="text-[11px] font-semibold block mb-1" style={{ color: 'var(--ink-muted)' }}>
+              Google Cloud OAuth Client ID (Web Application, origin: {window.location.origin})
+            </label>
+            <input
+              type="text"
+              value={syncSettings.googleClientId}
+              onChange={(e) => onUpdateSyncSettings({ googleClientId: e.target.value })}
+              placeholder="1234567890-xxxx.apps.googleusercontent.com"
+              className="w-full text-[12.5px] px-3 py-2 rounded-[10px] border bg-transparent"
+              style={{ borderColor: 'var(--border-strong)' }}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={busy === 'google'}
+              onClick={handleGoogleConnectAndSync}
+              className="pressable inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12.5px] font-bold cursor-pointer disabled:opacity-50"
+              style={{
+                backgroundColor: 'var(--accent-primary)',
+                color: 'var(--accent-primary-ink)',
+              }}
+            >
+              <RefreshCw size={13} className={busy === 'google' ? 'animate-spin' : ''} />
+              {googleToken ? 'Sync Google Calendar' : 'Connect & Sync Google'}
+            </button>
+            <span className="text-[11.5px]" style={{ color: 'var(--ink-muted)' }}>
+              Calendar ID: <code>{syncSettings.googleCalendarId || 'primary'}</code>
+            </span>
+          </div>
+
+          <div className="pt-2 border-t flex flex-col gap-2" style={{ borderColor: 'var(--border-hairline)' }}>
+            <label className="text-[11px] font-semibold" style={{ color: 'var(--ink-muted)' }}>
+              Or quick read-only sync via Google Secret iCal (.ics) address
+            </label>
+            <div className="flex gap-2">
+              <input
+                type="url"
+                value={syncSettings.googleIcsUrl}
+                onChange={(e) => onUpdateSyncSettings({ googleIcsUrl: e.target.value })}
+                placeholder="https://calendar.google.com/calendar/ical/.../basic.ics"
+                className="flex-1 text-[12.5px] px-3 py-2 rounded-[10px] border bg-transparent"
+                style={{ borderColor: 'var(--border-strong)' }}
+              />
+              <button
+                type="button"
+                disabled={!syncSettings.googleIcsUrl.trim() || busy === 'google-ics'}
+                onClick={handleGoogleIcsSync}
+                className="pressable px-3.5 py-2 rounded-full text-[12px] font-bold border cursor-pointer disabled:opacity-45"
+                style={{ borderColor: 'var(--border-strong)' }}
+              >
+                Pull ICS
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* CARD 2: PORTAALVOORTALENT (EDUARTE / TALNET ROOSTER) */}
+        <section className="surface-card p-5 flex flex-col gap-3.5">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div
+                className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: 'var(--tint-amber-bg)',
+                  color: 'var(--tint-amber-ink)',
+                }}
+              >
+                <GraduationCap size={17} strokeWidth={2} />
+              </div>
+              <div>
+                <h2 className="text-[16px] font-bold">PortaalvoorTalent (Rooster)</h2>
+                <p className="text-[12px]" style={{ color: 'var(--ink-muted)' }}>
+                  ROCvA / Eduarte / talnet.myx.nl school schedule via live iCal (.ics) feed
+                </p>
+              </div>
+            </div>
+            {syncSettings.portaalLastSync && (
+              <span
+                className="text-[11px] font-bold px-2.5 py-0.5 rounded-full tabular-nums shrink-0"
+                style={{
+                  backgroundColor: 'var(--tint-amber-bg)',
+                  color: 'var(--tint-amber-ink)',
+                }}
+              >
+                Synced {syncSettings.portaalLastSync}
+              </span>
+            )}
+          </div>
+
+          <p className="text-[12px] leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
+            In <strong>PortaalvoorTalent</strong> (or <strong>Eduarte / talnet.myx.nl</strong>), open your <em>Agenda / Rooster</em> → click <strong>Koppelen / Exporteren (iCal .ics)</strong> and paste the link below. Proxied locally with zero CORS issues.
+          </p>
+
+          <div className="flex gap-2">
+            <input
+              type="url"
+              value={syncSettings.portaalIcsUrl}
+              onChange={(e) => onUpdateSyncSettings({ portaalIcsUrl: e.target.value })}
+              placeholder="https://talnet.myx.nl/... or Eduarte .ics URL"
+              className="flex-1 text-[12.5px] px-3 py-2 rounded-[10px] border bg-transparent"
+              style={{ borderColor: 'var(--border-strong)' }}
+            />
+            <button
+              type="button"
+              disabled={busy === 'portaal'}
+              onClick={handlePortaalSync}
+              className="pressable inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[12.5px] font-bold cursor-pointer disabled:opacity-50"
+              style={{
+                backgroundColor: 'var(--accent-primary)',
+                color: 'var(--accent-primary-ink)',
+              }}
+            >
+              <CloudDownload size={14} strokeWidth={2} />
+              Sync
+            </button>
+          </div>
+
+          <label
+            className="pressable inline-flex items-center gap-1.5 self-start text-[12px] font-bold px-3 py-1.5 rounded-full border cursor-pointer"
+            style={{ borderColor: 'var(--border-strong)', color: 'var(--ink-secondary)' }}
+          >
+            <Upload size={13} />
+            Or upload exported .ics file
+            <input
+              type="file"
+              accept=".ics,text/calendar"
+              className="hidden"
+              onChange={(e) => handleIcsFileUpload(e, 'portaal', 'class')}
+            />
+          </label>
+        </section>
+
+        {/* CARD 3: MICROSOFT OUTLOOK & TEAMS */}
+        <section className="surface-card p-5 lg:col-span-2 flex flex-col gap-3.5">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div
+                className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: 'var(--tint-lavender-bg)',
+                  color: 'var(--tint-lavender-ink)',
+                }}
+              >
+                <Video size={17} strokeWidth={2} />
+              </div>
+              <div>
+                <h2 className="text-[16px] font-bold">Microsoft Outlook &amp; Teams</h2>
+                <p className="text-[12px]" style={{ color: 'var(--ink-muted)' }}>
+                  Pull Outlook agenda &amp; Teams online classes (with 1-click Join links)
+                </p>
+              </div>
+            </div>
+            {syncSettings.microsoftLastSync && (
+              <span
+                className="text-[11px] font-bold px-2.5 py-0.5 rounded-full tabular-nums shrink-0"
+                style={{
+                  backgroundColor: 'var(--tint-lavender-bg)',
+                  color: 'var(--tint-lavender-ink)',
+                }}
+              >
+                Synced {syncSettings.microsoftLastSync}
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div>
+              <label className="text-[11px] font-semibold block mb-1" style={{ color: 'var(--ink-muted)' }}>
+                Option A · Outlook Published ICS link (Outlook Web → Settings → Calendar → Shared calendars → Publish)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="url"
+                  value={syncSettings.outlookIcsUrl}
+                  onChange={(e) => onUpdateSyncSettings({ outlookIcsUrl: e.target.value })}
+                  placeholder="https://outlook.office365.com/owa/calendar/.../reachcalendar.ics"
+                  className="flex-1 text-[12.5px] px-3 py-2 rounded-[10px] border bg-transparent"
+                  style={{ borderColor: 'var(--border-strong)' }}
+                />
+                <button
+                  type="button"
+                  disabled={!syncSettings.outlookIcsUrl.trim() || busy === 'outlook-ics'}
+                  onClick={handleOutlookIcsSync}
+                  className="pressable px-3.5 py-2 rounded-full text-[12.5px] font-bold cursor-pointer disabled:opacity-45"
+                  style={{
+                    backgroundColor: 'var(--accent-primary)',
+                    color: 'var(--accent-primary-ink)',
+                  }}
+                >
+                  Sync ICS
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[11px] font-semibold block mb-1" style={{ color: 'var(--ink-muted)' }}>
+                Option B · Microsoft Graph Access Token (<code>Calendars.Read</code> — pulls Teams Join URLs directly)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="password"
+                  value={msToken}
+                  onChange={(e) => setMsToken(e.target.value)}
+                  placeholder="Paste Graph Explorer or MSAL Bearer token..."
+                  className="flex-1 text-[12.5px] px-3 py-2 rounded-[10px] border bg-transparent"
+                  style={{ borderColor: 'var(--border-strong)' }}
+                />
+                <button
+                  type="button"
+                  disabled={busy === 'microsoft'}
+                  onClick={handleMicrosoftGraphSync}
+                  className="pressable px-3.5 py-2 rounded-full text-[12px] font-bold border cursor-pointer disabled:opacity-50"
+                  style={{ borderColor: 'var(--border-strong)' }}
+                >
+                  Sync Graph
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <label
+            className="pressable inline-flex items-center gap-1.5 self-start text-[12px] font-bold px-3 py-1.5 rounded-full border cursor-pointer"
+            style={{ borderColor: 'var(--border-strong)', color: 'var(--ink-secondary)' }}
+          >
+            <Upload size={13} />
+            Or upload Outlook .ics export
+            <input
+              type="file"
+              accept=".ics,text/calendar"
+              className="hidden"
+              onChange={(e) => handleIcsFileUpload(e, 'outlook', 'class')}
+            />
+          </label>
+        </section>
+
+        {/* CARD 4: PORTABLE MULTI-PC TRANSFER & BACKUP */}
+        <section className="surface-card p-5 lg:col-span-2 flex flex-col gap-3.5">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div
+                className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: 'var(--tint-mint-bg)',
+                  color: 'var(--tint-mint-ink)',
+                }}
+              >
+                <HardDrive size={17} strokeWidth={2} />
+              </div>
+              <div>
+                <h2 className="text-[16px] font-bold">Multi-PC Portable Transfer &amp; Backup</h2>
+                <p className="text-[12px]" style={{ color: 'var(--ink-muted)' }}>
+                  Move your entire agenda, courses, exams, notes &amp; look between PCs in one click (API keys are automatically stripped)
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                const json = createPortableBackup(state);
+                const blob = new Blob([json], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `studentplanner-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                setStatusMsg({
+                  tone: 'mint',
+                  text: 'Exported portable backup (.json) with API keys stripped for safety.',
+                });
+              }}
+              className="pressable inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12.5px] font-bold cursor-pointer"
+              style={{
+                backgroundColor: 'var(--accent-primary)',
+                color: 'var(--accent-primary-ink)',
+              }}
+            >
+              <Download size={14} strokeWidth={2} />
+              Export Backup (.json)
+            </button>
+
+            <label
+              className="pressable inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12.5px] font-bold border cursor-pointer"
+              style={{ borderColor: 'var(--border-strong)', color: 'var(--ink-primary)' }}
+            >
+              <Upload size={14} strokeWidth={2} />
+              Import Backup (.json)
+              <input
+                type="file"
+                accept=".json,application/json"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  if (file.size > MAX_UPLOAD_BYTES) {
+                    setStatusMsg({ tone: 'rose', text: 'Backup file exceeds the 2 MB upload limit.' });
+                    e.target.value = '';
+                    return;
+                  }
+                  try {
+                    const text = await file.text();
+                    onImportBackup(text);
+                    setStatusMsg({
+                      tone: 'mint',
+                      text: `Restored your dashboard from ${file.name}.`,
+                    });
+                  } catch (err) {
+                    setStatusMsg({
+                      tone: 'rose',
+                      text: err instanceof Error ? err.message : 'Invalid backup file.',
+                    });
+                  }
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          </div>
+
+          <p className="text-[12px]" style={{ color: 'var(--ink-secondary)' }}>
+            <strong>Plug into any PC:</strong> Copy the compact <code>StudentPlanner</code> folder onto a USB drive or OneDrive and double-click <code>Start-StudentPlanner.bat</code>. It launches locally on <code>http://127.0.0.1:4173</code> (no <code>node_modules</code> needed) and can be installed as a standalone desktop app via your browser&rsquo;s <strong>Install App</strong> icon.
+          </p>
+        </section>
+      </div>
+    </div>
+  );
+};

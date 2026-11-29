@@ -1,0 +1,17 @@
+{
+  "name": "StudentPlanner — Personal Agenda & School Dashboard",
+  "short_name": "StudentPlanner",
+  "description": "Personal daily briefing, school agenda, exam revision, and multi-calendar sync dashboard.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#faf7f0",
+  "theme_color": "#10201a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
