@@ -148,6 +148,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
             <input
               type="text"
               required
+              maxLength={20}
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder="Code (e.g., PHYS 101)"
@@ -157,6 +158,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
             <input
               type="text"
               required
+              maxLength={100}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Course name"
@@ -167,6 +169,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
             <input
               type="text"
+              maxLength={80}
               value={instructor}
               onChange={(e) => setInstructor(e.target.value)}
               placeholder="Instructor"
@@ -175,6 +178,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
             />
             <input
               type="text"
+              maxLength={60}
               value={room}
               onChange={(e) => setRoom(e.target.value)}
               placeholder="Room"
@@ -183,6 +187,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
             />
             <input
               type="text"
+              maxLength={80}
               value={schedule}
               onChange={(e) => setSchedule(e.target.value)}
               placeholder="Schedule (e.g., Mon, Wed · 13:00)"
@@ -234,6 +239,14 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
       )}
 
       {/* Course Cards */}
+      {state.courses.length === 0 ? (
+        <div
+          className="surface-card p-8 text-center border border-dashed text-[13.5px]"
+          style={{ borderColor: 'var(--border-strong)', color: 'var(--ink-muted)' }}
+        >
+          No courses added yet. Click <strong>Add course</strong> above to add your classes and track your grades.
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {state.courses.map((course) => {
           const tint = COURSE_TINT[course.color];
@@ -297,10 +310,10 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                             currentGrade: Math.max(0, course.currentGrade - 1),
                           })
                         }
-                        className="pressable w-6 h-6 rounded-full flex items-center justify-center border cursor-pointer"
+                        className="pressable w-9 h-9 rounded-full flex items-center justify-center border cursor-pointer"
                         style={{ borderColor: 'var(--border-strong)' }}
                       >
-                        <Minus size={11} />
+                        <Minus size={13} />
                       </button>
                       <button
                         type="button"
@@ -310,10 +323,10 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                             currentGrade: Math.min(100, course.currentGrade + 1),
                           })
                         }
-                        className="pressable w-6 h-6 rounded-full flex items-center justify-center border cursor-pointer"
+                        className="pressable w-9 h-9 rounded-full flex items-center justify-center border cursor-pointer"
                         style={{ borderColor: 'var(--border-strong)' }}
                       >
-                        <Plus size={11} />
+                        <Plus size={13} />
                       </button>
                     </div>
                   </div>
@@ -339,10 +352,10 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                             completedTopics: Math.max(0, course.completedTopics - 1),
                           })
                         }
-                        className="pressable w-6 h-6 rounded-full flex items-center justify-center border cursor-pointer"
+                        className="pressable w-9 h-9 rounded-full flex items-center justify-center border cursor-pointer"
                         style={{ borderColor: 'var(--border-strong)' }}
                       >
-                        <Minus size={11} />
+                        <Minus size={13} />
                       </button>
                       <button
                         type="button"
@@ -355,10 +368,10 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                             ),
                           })
                         }
-                        className="pressable w-6 h-6 rounded-full flex items-center justify-center border cursor-pointer"
+                        className="pressable w-9 h-9 rounded-full flex items-center justify-center border cursor-pointer"
                         style={{ borderColor: 'var(--border-strong)' }}
                       >
-                        <Plus size={11} />
+                        <Plus size={13} />
                       </button>
                     </div>
                   </div>
@@ -378,6 +391,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           );
         })}
       </div>
+      )}
     </div>
   );
 };

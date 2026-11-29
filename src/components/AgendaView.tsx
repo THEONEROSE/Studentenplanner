@@ -8,12 +8,14 @@ interface AgendaViewProps {
   state: DashboardState;
   onAddEvent: (event: Omit<AgendaEvent, 'id'>) => void;
   onDeleteEvent: (id: string) => void;
+  onClearAllEvents?: () => void;
 }
 
 export const AgendaView: React.FC<AgendaViewProps> = ({
   state,
   onAddEvent,
   onDeleteEvent,
+  onClearAllEvents,
 }) => {
   const days = getNext7Days();
   const [selectedDay, setSelectedDay] = useState(days[0].iso);
@@ -76,6 +78,20 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                 {dayEvents.length} scheduled item{dayEvents.length === 1 ? '' : 's'} · click any day to inspect
               </p>
             </div>
+            {state.events.length > 0 && onClearAllEvents && (
+              <button
+                type="button"
+                onClick={onClearAllEvents}
+                className="pressable inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-bold border cursor-pointer"
+                style={{
+                  borderColor: 'var(--border-strong)',
+                  color: 'var(--ink-secondary)',
+                }}
+              >
+                <Trash2 size={12} strokeWidth={2} />
+                Clear all ({state.events.length})
+              </button>
+            )}
           </div>
 
           <div className="grid grid-cols-7 gap-2 mb-5">
@@ -207,18 +223,26 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                                 backgroundColor:
                                   ev.source === 'portaal'
                                     ? 'var(--tint-amber-bg)'
+                                    : ev.source === 'canvas'
+                                    ? 'var(--tint-rose-bg)'
                                     : ev.source === 'teams' || ev.source === 'outlook'
                                     ? 'var(--tint-lavender-bg)'
                                     : 'var(--tint-sky-bg)',
                                 color:
                                   ev.source === 'portaal'
                                     ? 'var(--tint-amber-ink)'
+                                    : ev.source === 'canvas'
+                                    ? 'var(--tint-rose-ink)'
                                     : ev.source === 'teams' || ev.source === 'outlook'
                                     ? 'var(--tint-lavender-ink)'
                                     : 'var(--tint-sky-ink)',
                               }}
                             >
-                              {ev.source === 'portaal' ? 'PortaalvoorTalent' : ev.source}
+                              {ev.source === 'portaal'
+                                ? 'PortaalvoorTalent'
+                                : ev.source === 'canvas'
+                                ? 'Canvas'
+                                : ev.source}
                             </span>
                           )}
                           {sanitizeHttpsUrl(ev.joinUrl) && (
@@ -277,6 +301,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
           <input
             type="text"
             required
+            maxLength={120}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Class, study block, or appointment"
@@ -350,6 +375,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
 
           <input
             type="text"
+            maxLength={100}
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             placeholder="Location or room (optional)"

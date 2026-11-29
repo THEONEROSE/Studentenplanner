@@ -1,39 +1,12 @@
+import {
+  ALLOWED_CALENDAR_HOSTS,
+  isAllowedCalendarHost,
+} from '../../scripts/calendar-allowlist.mjs';
+
+export { ALLOWED_CALENDAR_HOSTS };
+
 const MAX_ICS_BYTES = 5 * 1024 * 1024; // 5 MB streaming cap
-
-const ALLOWED_CALENDAR_HOSTS = [
-  'calendar.google.com',
-  'outlook.office365.com',
-  'outlook.office.com',
-  'outlook.live.com',
-  '.myx.nl',
-  '.eduarte.nl',
-  '.rocva.nl',
-  '.rocf.nl',
-  '.talnet.nl',
-  '.xedule.nl',
-  '.somtoday.nl',
-  '.magister.net',
-  '.zermelo.nl',
-  '.osiris-student.nl',
-  '.datanose.nl',
-  '.instructure.com',
-  '.brightspace.com',
-  '.blackboard.com',
-  '.webuntis.com',
-  '.timeedit.net',
-  '.icloud.com',
-];
-
-function isAllowedHost(hostname, extraCsv = '') {
-  const host = hostname.toLowerCase().replace(/\.$/, '');
-  const extras = extraCsv
-    .split(',')
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-  return [...ALLOWED_CALENDAR_HOSTS, ...extras].some((rule) =>
-    rule.startsWith('.') ? host === rule.slice(1) || host.endsWith(rule) : host === rule
-  );
-}
+const FETCH_TIMEOUT_MS = 10_000;
 
 function jsonError(status, error) {
   return new Response(JSON.stringify({ error }), {
@@ -46,10 +19,17 @@ function jsonError(status, error) {
   });
 }
 
+// Contract parity: return 405 JSON for unsupported methods (POST, PUT, DELETE, etc.)
+export async function onRequest(context) {
+  if (context.request.method !== 'GET') {
+    return jsonError(405, 'Method not allowed.');
+  }
+  return onRequestGet(context);
+}
+
 export async function onRequestGet(context) {
   const { request, env } = context;
 
-  // Block cross-site probing of the proxy
   const secFetchSite = request.headers.get('sec-fetch-site');
   if (secFetchSite && secFetchSite !== 'same-origin' && secFetchSite !== 'none') {
     return jsonError(403, 'Cross-origin request blocked.');
@@ -77,17 +57,21 @@ export async function onRequestGet(context) {
   if (parsedTarget.username || parsedTarget.password) {
     return jsonError(400, 'Credentials inside calendar URLs are not allowed.');
   }
-  if (!isAllowedHost(parsedTarget.hostname, env?.ALLOWED_ICS_DOMAINS || '')) {
+  if (!isAllowedCalendarHost(parsedTarget.hostname, env?.ALLOWED_ICS_DOMAINS || '')) {
     return jsonError(
       403,
       'Calendar host is not in the approved education/calendar allowlist.'
     );
   }
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
   try {
     const upstream = await fetch(parsedTarget.toString(), {
       headers: { Accept: 'text/calendar, text/plain;q=0.9' },
       redirect: 'error',
+      signal: controller.signal,
     });
 
     if (!upstream.ok) {
@@ -137,7 +121,12 @@ export async function onRequestGet(context) {
         'Cache-Control': 'no-store',
       },
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      return jsonError(504, 'Calendar feed timed out after 10 seconds.');
+    }
     return jsonError(502, 'Could not reach calendar feed.');
+  } finally {
+    clearTimeout(timer);
   }
 }

@@ -353,10 +353,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         type="button"
                         onClick={() => onDeleteTask(task.id)}
                         aria-label={`Delete ${task.title}`}
-                        className="pressable opacity-0 group-hover:opacity-100 focus-visible:opacity-100 p-1.5 rounded-lg cursor-pointer"
+                        className="pressable opacity-0 group-hover:opacity-100 focus-visible:opacity-100 w-9 h-9 flex items-center justify-center rounded-lg cursor-pointer"
                         style={{ color: 'var(--ink-muted)' }}
                       >
-                        <Trash2 size={14} strokeWidth={1.75} />
+                        <Trash2 size={15} strokeWidth={1.75} />
                       </button>
                     </div>
                   </div>
@@ -369,6 +369,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <form onSubmit={handleQuickAdd} className="mt-3.5 flex items-center gap-2">
             <input
               type="text"
+              maxLength={140}
               value={quickTask}
               onChange={(e) => setQuickTask(e.target.value)}
               placeholder="Add something for today..."

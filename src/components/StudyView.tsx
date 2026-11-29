@@ -151,6 +151,7 @@ export const StudyView: React.FC<StudyViewProps> = ({
             <input
               type="text"
               required
+              maxLength={120}
               value={examTitle}
               onChange={(e) => setExamTitle(e.target.value)}
               placeholder="Exam title (e.g., Calculus Quiz 3)"
@@ -191,6 +192,7 @@ export const StudyView: React.FC<StudyViewProps> = ({
               />
               <input
                 type="text"
+                maxLength={60}
                 value={examRoom}
                 onChange={(e) => setExamRoom(e.target.value)}
                 placeholder="Room"
@@ -211,7 +213,15 @@ export const StudyView: React.FC<StudyViewProps> = ({
           </form>
         )}
 
-        {sortedExams.map((exam) => {
+        {sortedExams.length === 0 ? (
+          <div
+            className="surface-card p-8 text-center border border-dashed text-[13.5px]"
+            style={{ borderColor: 'var(--border-strong)', color: 'var(--ink-muted)' }}
+          >
+            No upcoming exams logged yet. Click <strong>Add exam</strong> above to track a test date and revision checklist.
+          </div>
+        ) : (
+        sortedExams.map((exam) => {
           const diff = daysUntil(exam.date);
           const course = courseById.get(exam.courseId);
           const tint = course ? COURSE_TINT[course.color] : COURSE_TINT.violet;
@@ -327,6 +337,7 @@ export const StudyView: React.FC<StudyViewProps> = ({
               >
                 <input
                   type="text"
+                  maxLength={120}
                   value={draft}
                   onChange={(e) =>
                     setTopicDrafts((prev) => ({ ...prev, [exam.id]: e.target.value }))
@@ -348,7 +359,8 @@ export const StudyView: React.FC<StudyViewProps> = ({
               </form>
             </div>
           );
-        })}
+        })
+        )}
       </div>
 
       {/* Right: Focus Timer + Quick Study Notes */}
@@ -449,7 +461,12 @@ export const StudyView: React.FC<StudyViewProps> = ({
           </div>
 
           <div className="flex flex-col gap-2.5 mb-4">
-            {state.notes.map((note) => {
+            {state.notes.length === 0 ? (
+              <p className="text-[12.5px] py-2" style={{ color: 'var(--ink-muted)' }}>
+                No study notes yet. Add a quick formula or summary below.
+              </p>
+            ) : (
+            state.notes.map((note) => {
               const course = note.courseId ? courseById.get(note.courseId) : undefined;
               const tint = course ? COURSE_TINT[course.color] : null;
               return (
@@ -488,7 +505,8 @@ export const StudyView: React.FC<StudyViewProps> = ({
                   </p>
                 </div>
               );
-            })}
+            })
+            )}
           </div>
 
           <form onSubmit={handleAddNoteSubmit} className="flex flex-col gap-2">
@@ -496,6 +514,7 @@ export const StudyView: React.FC<StudyViewProps> = ({
               <input
                 type="text"
                 required
+                maxLength={100}
                 value={noteTitle}
                 onChange={(e) => setNoteTitle(e.target.value)}
                 placeholder="Note title..."
@@ -523,6 +542,7 @@ export const StudyView: React.FC<StudyViewProps> = ({
             <textarea
               required
               rows={2}
+              maxLength={1000}
               value={noteContent}
               onChange={(e) => setNoteContent(e.target.value)}
               placeholder="Formula, key theorem, or lecture takeaway..."

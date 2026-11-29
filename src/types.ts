@@ -10,7 +10,7 @@ export type LookTheme =
 
 export type TabId = 'home' | 'agenda' | 'study' | 'courses' | 'tasks' | 'ai' | 'sync';
 
-export type EventSource = 'manual' | 'google' | 'outlook' | 'teams' | 'portaal';
+export type EventSource = 'manual' | 'google' | 'outlook' | 'teams' | 'portaal' | 'canvas';
 
 export interface SyncSettings {
   googleClientId: string;
@@ -27,6 +27,9 @@ export interface SyncSettings {
 
   portaalIcsUrl: string;
   portaalLastSync?: string;
+
+  canvasIcsUrl: string;
+  canvasLastSync?: string;
 }
 
 export type CourseColor = 'indigo' | 'violet' | 'emerald' | 'amber' | 'rose' | 'sky';

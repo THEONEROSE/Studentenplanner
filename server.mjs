@@ -103,6 +103,11 @@ export function createAppServer(distDir = DIST_DIR) {
       const ext = path.extname(filePath).toLowerCase();
       res.statusCode = 200;
       res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
+      if (parsed.pathname.startsWith('/assets/')) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      } else if (ext === '.html' || parsed.pathname === '/sw.js') {
+        res.setHeader('Cache-Control', 'no-cache');
+      }
       res.end(req.method === 'HEAD' ? undefined : data);
     } catch {
       res.statusCode = 500;

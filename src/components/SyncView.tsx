@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  BookOpen,
   Calendar,
   CheckCircle2,
   CloudDownload,
@@ -10,11 +11,13 @@ import {
   Upload,
   Video,
 } from 'lucide-react';
-import { AgendaEvent, DashboardState, EventSource, SyncSettings } from '../types';
+import { AgendaEvent, Course, DashboardState, EventSource, SyncSettings } from '../types';
 import {
+  fetchAndParseCanvasIcs,
   fetchAndParseIcs,
   fetchGoogleCalendarEvents,
   fetchMicrosoftGraphEvents,
+  parseCanvasIcsText,
   parseIcsText,
   requestGoogleCalendarToken,
 } from '../services/integrations';
@@ -24,6 +27,7 @@ interface SyncViewProps {
   state: DashboardState;
   onUpdateSyncSettings: (patch: Partial<SyncSettings>) => void;
   onImportEvents: (events: Omit<AgendaEvent, 'id'>[], replaceSource?: EventSource) => void;
+  onImportCourses: (courses: Course[]) => void;
   onImportBackup: (rawJson: string) => void;
 }
 
@@ -31,6 +35,7 @@ export const SyncView: React.FC<SyncViewProps> = ({
   state,
   onUpdateSyncSettings,
   onImportEvents,
+  onImportCourses,
   onImportBackup,
 }) => {
   const { syncSettings } = state;
@@ -143,14 +148,27 @@ export const SyncView: React.FC<SyncViewProps> = ({
     }
     try {
       const text = await file.text();
-      const events = parseIcsText(text, source, category);
-      onImportEvents(events, source);
-      if (source === 'portaal') onUpdateSyncSettings({ portaalLastSync: stampNow() });
-      if (source === 'outlook') onUpdateSyncSettings({ microsoftLastSync: stampNow() });
-      setStatusMsg({
-        tone: 'mint',
-        text: `Imported ${events.length} events from ${file.name}.`,
-      });
+      if (source === 'canvas') {
+        const { events, courses } = parseCanvasIcsText(text);
+        onImportCourses(courses);
+        onImportEvents(events, 'canvas');
+        onUpdateSyncSettings({ canvasLastSync: stampNow() });
+        setStatusMsg({
+          tone: 'mint',
+          text: `Imported ${events.length} Canvas agenda items and ${courses.length} course${
+            courses.length === 1 ? '' : 's'
+          } into Courses from ${file.name}.`,
+        });
+      } else {
+        const events = parseIcsText(text, source, category);
+        onImportEvents(events, source);
+        if (source === 'portaal') onUpdateSyncSettings({ portaalLastSync: stampNow() });
+        if (source === 'outlook') onUpdateSyncSettings({ microsoftLastSync: stampNow() });
+        setStatusMsg({
+          tone: 'mint',
+          text: `Imported ${events.length} events from ${file.name}.`,
+        });
+      }
     } catch (err) {
       setStatusMsg({
         tone: 'rose',
@@ -214,6 +232,38 @@ export const SyncView: React.FC<SyncViewProps> = ({
     }
   };
 
+  // 4. Canvas LMS (Agenda + Auto-Extracted Courses)
+  const handleCanvasSync = async () => {
+    if (!syncSettings.canvasIcsUrl.trim()) {
+      setStatusMsg({
+        tone: 'rose',
+        text: 'Paste your Canvas Calendar Feed (.ics) link first.',
+      });
+      return;
+    }
+    setBusy('canvas');
+    setStatusMsg(null);
+    try {
+      const { events, courses } = await fetchAndParseCanvasIcs(syncSettings.canvasIcsUrl);
+      onImportCourses(courses);
+      onImportEvents(events, 'canvas');
+      onUpdateSyncSettings({ canvasLastSync: stampNow() });
+      setStatusMsg({
+        tone: 'mint',
+        text: `Synced ${events.length} Canvas agenda items and added ${courses.length} course${
+          courses.length === 1 ? '' : 's'
+        } to your Courses tab.`,
+      });
+    } catch (err) {
+      setStatusMsg({
+        tone: 'rose',
+        text: err instanceof Error ? err.message : 'Canvas sync failed.',
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-5">
       {statusMsg && (
@@ -270,6 +320,7 @@ export const SyncView: React.FC<SyncViewProps> = ({
             </label>
             <input
               type="text"
+              maxLength={200}
               value={syncSettings.googleClientId}
               onChange={(e) => onUpdateSyncSettings({ googleClientId: e.target.value })}
               placeholder="1234567890-xxxx.apps.googleusercontent.com"
@@ -304,6 +355,7 @@ export const SyncView: React.FC<SyncViewProps> = ({
             <div className="flex gap-2">
               <input
                 type="url"
+                maxLength={500}
                 value={syncSettings.googleIcsUrl}
                 onChange={(e) => onUpdateSyncSettings({ googleIcsUrl: e.target.value })}
                 placeholder="https://calendar.google.com/calendar/ical/.../basic.ics"
@@ -363,6 +415,7 @@ export const SyncView: React.FC<SyncViewProps> = ({
           <div className="flex gap-2">
             <input
               type="url"
+              maxLength={500}
               value={syncSettings.portaalIcsUrl}
               onChange={(e) => onUpdateSyncSettings({ portaalIcsUrl: e.target.value })}
               placeholder="https://talnet.myx.nl/... or Eduarte .ics URL"
@@ -399,8 +452,85 @@ export const SyncView: React.FC<SyncViewProps> = ({
           </label>
         </section>
 
-        {/* CARD 3: MICROSOFT OUTLOOK & TEAMS */}
-        <section className="surface-card p-5 lg:col-span-2 flex flex-col gap-3.5">
+        {/* CARD 3: CANVAS LMS (AGENDA & COURSES) */}
+        <section className="surface-card p-5 flex flex-col gap-3.5">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div
+                className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: 'var(--tint-rose-bg)',
+                  color: 'var(--tint-rose-ink)',
+                }}
+              >
+                <BookOpen size={17} strokeWidth={2} />
+              </div>
+              <div>
+                <h2 className="text-[16px] font-bold">Canvas LMS (Agenda &amp; Courses)</h2>
+                <p className="text-[12px]" style={{ color: 'var(--ink-muted)' }}>
+                  Imports your Canvas deadlines &amp; lessons into Agenda AND adds your Canvas courses to Courses
+                </p>
+              </div>
+            </div>
+            {syncSettings.canvasLastSync && (
+              <span
+                className="text-[11px] font-bold px-2.5 py-0.5 rounded-full tabular-nums shrink-0"
+                style={{
+                  backgroundColor: 'var(--tint-rose-bg)',
+                  color: 'var(--tint-rose-ink)',
+                }}
+              >
+                Synced {syncSettings.canvasLastSync}
+              </span>
+            )}
+          </div>
+
+          <p className="text-[12px] leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
+            In <strong>Canvas</strong>, open <em>Calendar (Kalender)</em> → click <strong>Calendar Feed (Kalenderfeed)</strong> at the bottom of the right sidebar and paste the <code>.ics</code> link below.
+          </p>
+
+          <div className="flex gap-2">
+            <input
+              type="url"
+              maxLength={500}
+              value={syncSettings.canvasIcsUrl}
+              onChange={(e) => onUpdateSyncSettings({ canvasIcsUrl: e.target.value })}
+              placeholder="https://school.instructure.com/feeds/calendars/user_xxx.ics"
+              className="flex-1 text-[12.5px] px-3 py-2 rounded-[10px] border bg-transparent"
+              style={{ borderColor: 'var(--border-strong)' }}
+            />
+            <button
+              type="button"
+              disabled={busy === 'canvas'}
+              onClick={handleCanvasSync}
+              className="pressable inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[12.5px] font-bold cursor-pointer disabled:opacity-50"
+              style={{
+                backgroundColor: 'var(--accent-primary)',
+                color: 'var(--accent-primary-ink)',
+              }}
+            >
+              <CloudDownload size={14} strokeWidth={2} />
+              Sync Canvas
+            </button>
+          </div>
+
+          <label
+            className="pressable inline-flex items-center gap-1.5 self-start text-[12px] font-bold px-3 py-1.5 rounded-full border cursor-pointer"
+            style={{ borderColor: 'var(--border-strong)', color: 'var(--ink-secondary)' }}
+          >
+            <Upload size={13} />
+            Or upload Canvas .ics file
+            <input
+              type="file"
+              accept=".ics,text/calendar"
+              className="hidden"
+              onChange={(e) => handleIcsFileUpload(e, 'canvas', 'deadline')}
+            />
+          </label>
+        </section>
+
+        {/* CARD 4: MICROSOFT OUTLOOK & TEAMS */}
+        <section className="surface-card p-5 flex flex-col gap-3.5">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <div
@@ -440,6 +570,7 @@ export const SyncView: React.FC<SyncViewProps> = ({
               <div className="flex gap-2">
                 <input
                   type="url"
+                  maxLength={500}
                   value={syncSettings.outlookIcsUrl}
                   onChange={(e) => onUpdateSyncSettings({ outlookIcsUrl: e.target.value })}
                   placeholder="https://outlook.office365.com/owa/calendar/.../reachcalendar.ics"
@@ -468,6 +599,7 @@ export const SyncView: React.FC<SyncViewProps> = ({
               <div className="flex gap-2">
                 <input
                   type="password"
+                  maxLength={4096}
                   value={msToken}
                   onChange={(e) => setMsToken(e.target.value)}
                   placeholder="Paste Graph Explorer or MSAL Bearer token..."

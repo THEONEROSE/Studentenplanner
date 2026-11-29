@@ -251,6 +251,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
         <input
           type="text"
           required
+          maxLength={140}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="What needs to get done?"
@@ -259,6 +260,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
         />
         <input
           type="text"
+          maxLength={200}
           value={subtitle}
           onChange={(e) => setSubtitle(e.target.value)}
           placeholder="Details or chapter notes (optional)"

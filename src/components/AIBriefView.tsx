@@ -172,6 +172,7 @@ export const AIBriefView: React.FC<AIBriefViewProps> = ({
                   </label>
                   <input
                     type="password"
+                    maxLength={256}
                     value={state.aiSettings.apiKeys[providerId] ?? ''}
                     onChange={(e) =>
                       onUpdateAISettings({
@@ -199,6 +200,7 @@ export const AIBriefView: React.FC<AIBriefViewProps> = ({
                 </label>
                 <input
                   type="text"
+                  maxLength={200}
                   value={state.aiSettings.ollamaUrl}
                   onChange={(e) => onUpdateAISettings({ ollamaUrl: e.target.value })}
                   placeholder="http://localhost:11434"
@@ -215,6 +217,7 @@ export const AIBriefView: React.FC<AIBriefViewProps> = ({
                 </label>
                 <input
                   type="text"
+                  maxLength={120}
                   value={state.aiSettings.customModelId}
                   onChange={(e) => onUpdateAISettings({ customModelId: e.target.value })}
                   placeholder="e.g., deepseek/deepseek-r1 or mistral"
@@ -329,6 +332,7 @@ export const AIBriefView: React.FC<AIBriefViewProps> = ({
         >
           <input
             type="text"
+            maxLength={1000}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             placeholder={`Ask ${selectedModel.label} about your schedule, exams, or study plan...`}

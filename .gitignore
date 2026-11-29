@@ -1,0 +1,23 @@
+# Dependencies & build output
+node_modules/
+dist/
+StudentPlanner/
+.agents/
+skills-lock.json
+
+# Environment & secrets (NEVER commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Personal exported backups
+studentplanner-backup-*.json
+*-backup-*.json
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log
+*.tsbuildinfo

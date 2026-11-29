@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Calendar,
@@ -34,14 +34,40 @@ import { createSeedState, formatISODate } from './data/seed';
 import { LOOK_CATALOG, getLookMeta, getRandomOtherLook } from './data/looks';
 import { getSelectedModelOption } from './services/ai';
 import { getGreeting } from './utils/schedule';
-import { parsePortableBackup } from './utils/security';
+import { createUuid, parsePortableBackup, validateDashboardCandidate } from './utils/security';
 import { HomeView } from './components/HomeView';
-import { AgendaView } from './components/AgendaView';
-import { StudyView } from './components/StudyView';
-import { CoursesView } from './components/CoursesView';
-import { TasksView } from './components/TasksView';
-import { AIBriefView } from './components/AIBriefView';
-import { SyncView } from './components/SyncView';
+
+const AgendaView = lazy(() =>
+  import('./components/AgendaView').then((m) => ({ default: m.AgendaView }))
+);
+const StudyView = lazy(() =>
+  import('./components/StudyView').then((m) => ({ default: m.StudyView }))
+);
+const CoursesView = lazy(() =>
+  import('./components/CoursesView').then((m) => ({ default: m.CoursesView }))
+);
+const TasksView = lazy(() =>
+  import('./components/TasksView').then((m) => ({ default: m.TasksView }))
+);
+const AIBriefView = lazy(() =>
+  import('./components/AIBriefView').then((m) => ({ default: m.AIBriefView }))
+);
+const SyncView = lazy(() =>
+  import('./components/SyncView').then((m) => ({ default: m.SyncView }))
+);
+
+function ensureOptionalFontLoaded(family: 'serif' | 'hand') {
+  const id = family === 'serif' ? 'font-cormorant' : 'font-caveat';
+  if (document.getElementById(id)) return;
+  const link = document.createElement('link');
+  link.id = id;
+  link.rel = 'stylesheet';
+  link.href =
+    family === 'serif'
+      ? 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&display=swap'
+      : 'https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&display=swap';
+  document.head.appendChild(link);
+}
 
 const STORAGE_KEY = 'salah-personal-hq-v1';
 const SESSION_KEYS_STORAGE = 'salah-hq-session-api-keys';
@@ -78,27 +104,9 @@ function loadState(): DashboardState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as Partial<DashboardState>;
+      const parsed = JSON.parse(raw) as Record<string, unknown> | null;
       if (parsed && Array.isArray(parsed.courses) && Array.isArray(parsed.tasks)) {
-        const cleanedEvents = Array.isArray(parsed.events)
-          ? parsed.events.filter((ev) => (ev.source as string) !== 'whatsapp')
-          : seed.events;
-        return {
-          ...seed,
-          ...parsed,
-          events: cleanedEvents,
-          aiSettings: {
-            ...seed.aiSettings,
-            ...(parsed.aiSettings ?? {}),
-            // Keep API keys out of localStorage; load only from current browser session
-            apiKeys: sessionKeys,
-          },
-          aiMessages: Array.isArray(parsed.aiMessages) ? parsed.aiMessages : [],
-          syncSettings: {
-            ...seed.syncSettings,
-            ...(parsed.syncSettings ?? {}),
-          },
-        };
+        return validateDashboardCandidate(parsed, seed, sessionKeys);
       }
     }
   } catch {
@@ -135,6 +143,11 @@ export function App() {
     const effectiveDark = lookMeta.isDark || state.darkMode;
     document.documentElement.setAttribute('data-look', state.look);
     document.documentElement.setAttribute('data-mode', effectiveDark ? 'dark' : 'light');
+    if (state.look === 'noir' || state.look === 'editorial' || state.look === 'seventies') {
+      ensureOptionalFontLoaded('serif');
+    } else if (state.look === 'notebook') {
+      ensureOptionalFontLoaded('hand');
+    }
     try {
       // Security: never persist secret API keys to localStorage (keep in sessionStorage only)
       const persistedState: DashboardState = {
@@ -225,6 +238,16 @@ export function App() {
 
   return (
     <div className="notebook-canvas min-h-dvh pb-16">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-full focus:text-[13px] focus:font-bold"
+        style={{
+          backgroundColor: 'var(--accent-primary)',
+          color: 'var(--accent-primary-ink)',
+        }}
+      >
+        Skip to main content
+      </a>
       <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 pt-7 sm:pt-9">
         {/* TOP HEADER */}
         <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5">
@@ -244,6 +267,7 @@ export function App() {
                 <input
                   type="text"
                   autoFocus
+                  maxLength={40}
                   value={nameDraft}
                   onChange={(e) => setNameDraft(e.target.value)}
                   onBlur={handleSaveName}
@@ -526,8 +550,18 @@ export function App() {
         </nav>
 
         {/* ACTIVE TAB CONTENT */}
-        <main>
-          {activeTab === 'home' && (
+        <main id="main-content">
+          <Suspense
+            fallback={
+              <div
+                className="surface-card p-6 text-[13.5px] font-medium"
+                style={{ color: 'var(--ink-muted)' }}
+              >
+                Loading view…
+              </div>
+            }
+          >
+            {activeTab === 'home' && (
             <HomeView
               state={state}
               onNavigate={setActiveTab}
@@ -542,8 +576,8 @@ export function App() {
                   ...s,
                   tasks: [
                     {
-                      id: `t-${Date.now()}`,
-                      title,
+                      id: createUuid(),
+                      title: title.slice(0, 140),
                       dueDate: formatISODate(new Date()),
                       priority: 'high',
                       lockIn: true,
@@ -572,13 +606,19 @@ export function App() {
               onAddEvent={(ev: Omit<AgendaEvent, 'id'>) =>
                 setState((s) => ({
                   ...s,
-                  events: [...s.events, { ...ev, id: `ev-${Date.now()}` }],
+                  events: [...s.events, { ...ev, id: createUuid() }],
                 }))
               }
               onDeleteEvent={(id) =>
                 setState((s) => ({
                   ...s,
                   events: s.events.filter((e) => e.id !== id),
+                }))
+              }
+              onClearAllEvents={() =>
+                setState((s) => ({
+                  ...s,
+                  events: [],
                 }))
               }
             />
@@ -618,7 +658,7 @@ export function App() {
                           ...ex,
                           topics: [
                             ...ex.topics,
-                            { id: `tp-${Date.now()}`, label, done: false },
+                            { id: createUuid(), label: label.slice(0, 120), done: false },
                           ],
                         }
                   ),
@@ -627,7 +667,7 @@ export function App() {
               onAddExam={(exam: Omit<ExamItem, 'id'>) =>
                 setState((s) => ({
                   ...s,
-                  exams: [...s.exams, { ...exam, id: `ex-${Date.now()}` }],
+                  exams: [...s.exams, { ...exam, id: createUuid() }],
                 }))
               }
               onDeleteExam={(id) =>
@@ -640,7 +680,7 @@ export function App() {
                 setState((s) => ({
                   ...s,
                   notes: [
-                    { ...note, id: `n-${Date.now()}`, updatedAt: 'Just now' },
+                    { ...note, id: createUuid(), updatedAt: 'Just now' },
                     ...s.notes,
                   ],
                 }))
@@ -666,7 +706,7 @@ export function App() {
               onAddCourse={(course: Omit<Course, 'id'>) =>
                 setState((s) => ({
                   ...s,
-                  courses: [...s.courses, { ...course, id: `c-${Date.now()}` }],
+                  courses: [...s.courses, { ...course, id: createUuid() }],
                 }))
               }
               onDeleteCourse={(id) =>
@@ -704,7 +744,7 @@ export function App() {
               onAddTask={(task: Omit<TaskItem, 'id'>) =>
                 setState((s) => ({
                   ...s,
-                  tasks: [{ ...task, id: `t-${Date.now()}` }, ...s.tasks],
+                  tasks: [{ ...task, id: createUuid() }, ...s.tasks],
                 }))
               }
             />
@@ -735,13 +775,13 @@ export function App() {
                   aiMessages: [
                     ...s.aiMessages,
                     {
-                      id: `u-${Date.now()}`,
+                      id: createUuid(),
                       role: 'user',
                       content: userText,
                       timestamp: stamp,
                     },
                     {
-                      id: `a-${Date.now() + 1}`,
+                      id: createUuid(),
                       role: 'assistant',
                       content: assistantText,
                       modelLabel,
@@ -773,6 +813,20 @@ export function App() {
                   },
                 });
               }}
+              onImportCourses={(incomingCourses: Course[]) => {
+                if (incomingCourses.length === 0) return;
+                setState((s) => {
+                  const existingCodes = new Set(
+                    s.courses.map((c) => c.code.toLowerCase())
+                  );
+                  const existingIds = new Set(s.courses.map((c) => c.id));
+                  const toAdd = incomingCourses.filter(
+                    (c) => !existingCodes.has(c.code.toLowerCase()) && !existingIds.has(c.id)
+                  );
+                  if (toAdd.length === 0) return s;
+                  return { ...s, courses: [...s.courses, ...toAdd] };
+                });
+              }}
               onImportEvents={(incoming: Omit<AgendaEvent, 'id'>[], replaceSource?: EventSource) => {
                 setState((s) => {
                   const kept = replaceSource
@@ -793,7 +847,7 @@ export function App() {
                     existingKeys.add(key);
                     added.push({
                       ...item,
-                      id: `sync-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                      id: createUuid(),
                     });
                   }
                   return { ...s, events: [...kept, ...added] };
@@ -801,6 +855,7 @@ export function App() {
               }}
             />
           )}
+          </Suspense>
         </main>
 
         {/* SUBTLE FOOTER */}
@@ -816,7 +871,7 @@ export function App() {
             style={{ color: 'var(--ink-secondary)' }}
           >
             <RotateCcw size={12} strokeWidth={2} />
-            Reset sample data
+            Clear all data
           </button>
         </footer>
       </div>

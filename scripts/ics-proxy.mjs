@@ -1,54 +1,20 @@
 import dns from 'node:dns/promises';
 import https from 'node:https';
 import net from 'node:net';
+import {
+  ALLOWED_CALENDAR_HOSTS,
+  isAllowedCalendarHost as checkAllowedHost,
+} from './calendar-allowlist.mjs';
+
+export { ALLOWED_CALENDAR_HOSTS };
 
 const MAX_ICS_BYTES = 5 * 1024 * 1024; // 5 MB streaming cap
 const FETCH_TIMEOUT_MS = 10_000;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 20;
 
-export const ALLOWED_CALENDAR_HOSTS = [
-  // Google & Microsoft
-  'calendar.google.com',
-  'outlook.office365.com',
-  'outlook.office.com',
-  'outlook.live.com',
-  // Dutch MBO / HBO / WO & PortaalvoorTalent (ROCvA / ROCvF)
-  '.myx.nl',
-  '.eduarte.nl',
-  '.rocva.nl',
-  '.rocf.nl',
-  '.talnet.nl',
-  '.xedule.nl',
-  '.somtoday.nl',
-  '.magister.net',
-  '.zermelo.nl',
-  '.osiris-student.nl',
-  '.datanose.nl',
-  // LMS & Timetabling
-  '.instructure.com',
-  '.brightspace.com',
-  '.blackboard.com',
-  '.webuntis.com',
-  '.timeedit.net',
-  '.icloud.com',
-];
-
 export function isAllowedCalendarHost(hostname, extraCsv = process.env.ALLOWED_ICS_DOMAINS || '') {
-  const host = hostname.toLowerCase().replace(/\.$/, '');
-  const extras = extraCsv
-    .split(',')
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-  const rules = [...ALLOWED_CALENDAR_HOSTS, ...extras];
-
-  return rules.some((rule) => {
-    if (rule.startsWith('.')) {
-      const bare = rule.slice(1);
-      return host === bare || host.endsWith(rule);
-    }
-    return host === rule;
-  });
+  return checkAllowedHost(hostname, extraCsv);
 }
 
 const requestTimestamps = [];

@@ -50,6 +50,10 @@ async function pack() {
     path.join(OUT_DIR, 'scripts', 'ics-proxy.mjs')
   );
   await fs.copyFile(
+    path.join(ROOT, 'scripts', 'calendar-allowlist.mjs'),
+    path.join(OUT_DIR, 'scripts', 'calendar-allowlist.mjs')
+  );
+  await fs.copyFile(
     path.join(ROOT, 'functions', 'api', 'ics-proxy.js'),
     path.join(OUT_DIR, 'functions', 'api', 'ics-proxy.js')
   );
