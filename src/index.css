@@ -1,74 +1,79 @@
 @import "tailwindcss";
 
 :root {
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Manrope', system-ui, sans-serif;
   --font-serif: 'Cormorant Garamond', Georgia, serif;
   --font-hand: 'Caveat', cursive;
-  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  --font-mono: 'SF Mono', ui-monospace, Menlo, Monaco, Consolas, monospace;
 
-  /* 1. Natural (Default) — warm alabaster & crisp paper cards */
-  --bg-canvas: #faf7f0;
+  /* 1. Natural (Apple Light) — crisp #f5f5f7 canvas, pure white elevated cards, Apple Blue accent */
+  --bg-canvas: #f5f5f7;
   --bg-card: #ffffff;
-  --bg-subtle: #f4efe4;
-  --bg-pill-inactive: #f0ebe0;
-  --border-hairline: rgba(28, 25, 23, 0.08);
-  --border-strong: rgba(28, 25, 23, 0.14);
-  --shadow-card: 0 1px 2px rgba(24, 22, 18, 0.04), 0 6px 20px rgba(24, 22, 18, 0.03);
-  --shadow-pill: 0 2px 8px rgba(24, 22, 18, 0.08);
+  --bg-subtle: #f2f2f7;
+  --bg-pill-inactive: rgba(118, 118, 128, 0.1);
+  --border-hairline: rgba(0, 0, 0, 0.06);
+  --border-strong: rgba(0, 0, 0, 0.12);
+  --shadow-card: 0 1px 1px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.05), 0 14px 32px -8px rgba(0, 0, 0, 0.06);
+  --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, 0.05), 0 10px 24px -4px rgba(0, 0, 0, 0.08), 0 20px 40px -12px rgba(0, 0, 0, 0.08);
+  --shadow-pill: 0 1px 2px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 113, 227, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --bevel-top: rgba(255, 255, 255, 0.85);
+  --bevel-bottom: rgba(0, 0, 0, 0.04);
+  --material-surface: rgba(255, 255, 255, 0.78);
+  --material-specular: rgba(255, 255, 255, 0.7);
 
-  --ink-primary: #1a1917;
-  --ink-secondary: #57534e;
-  --ink-muted: #635d54;
+  --ink-primary: #1d1d1f;
+  --ink-secondary: #424245;
+  --ink-muted: #6e6e73;
 
-  /* Semantic pastel tiles & alerts */
-  --tint-rose-bg: #fcebeb;
-  --tint-rose-border: rgba(210, 82, 82, 0.16);
-  --tint-rose-ink: #8f2d2d;
-  --tint-rose-badge-bg: #f8d4d4;
+  /* Semantic Apple system tints */
+  --tint-rose-bg: rgba(255, 59, 48, 0.1);
+  --tint-rose-border: rgba(255, 59, 48, 0.18);
+  --tint-rose-ink: #b81d18;
+  --tint-rose-badge-bg: rgba(255, 59, 48, 0.16);
 
-  --tint-amber-bg: #faf1dc;
-  --tint-amber-border: rgba(185, 125, 28, 0.18);
-  --tint-amber-ink: #7d5111;
-  --tint-amber-badge-bg: #f3dfae;
+  --tint-amber-bg: rgba(255, 149, 0, 0.11);
+  --tint-amber-border: rgba(255, 149, 0, 0.2);
+  --tint-amber-ink: #9a5700;
+  --tint-amber-badge-bg: rgba(255, 149, 0, 0.18);
 
-  --tint-lavender-bg: #eeeafd;
-  --tint-lavender-border: rgba(103, 82, 206, 0.16);
-  --tint-lavender-ink: #453399;
-  --tint-lavender-badge-bg: #ddd6fb;
+  --tint-lavender-bg: rgba(88, 86, 214, 0.1);
+  --tint-lavender-border: rgba(88, 86, 214, 0.18);
+  --tint-lavender-ink: #3e3ca8;
+  --tint-lavender-badge-bg: rgba(88, 86, 214, 0.16);
 
-  --tint-mint-bg: #e7f6ee;
-  --tint-mint-border: rgba(34, 138, 86, 0.16);
-  --tint-mint-ink: #17613d;
-  --tint-mint-badge-bg: #ccebd9;
+  --tint-mint-bg: rgba(52, 199, 89, 0.12);
+  --tint-mint-border: rgba(52, 199, 89, 0.22);
+  --tint-mint-ink: #166c31;
+  --tint-mint-badge-bg: rgba(52, 199, 89, 0.2);
 
-  --tint-sky-bg: #e8f2fc;
-  --tint-sky-border: rgba(37, 110, 190, 0.16);
-  --tint-sky-ink: #1b508c;
-  --tint-sky-badge-bg: #cfe3f8;
+  --tint-sky-bg: rgba(0, 113, 227, 0.1);
+  --tint-sky-border: rgba(0, 113, 227, 0.18);
+  --tint-sky-ink: #0058b0;
+  --tint-sky-badge-bg: rgba(0, 113, 227, 0.16);
 
-  /* Quote banner */
-  --banner-bg: linear-gradient(120deg, #f6dc84 0%, #f4b78a 52%, #f19c93 100%);
-  --banner-ink: #291c12;
-  --banner-muted: rgba(41, 28, 18, 0.72);
+  /* Quiet Apple-style focus banner */
+  --banner-bg: linear-gradient(135deg, #ffffff 0%, #eef5ff 100%);
+  --banner-ink: #1d1d1f;
+  --banner-muted: #0071e3;
 
   /* Active tab accents */
-  --tab-home: #24262b;
-  --tab-agenda: #4c5ee8;
-  --tab-study: #7b4ce2;
-  --tab-courses: #1b8a5a;
-  --tab-tasks: #d4582a;
-  --tab-ai: #111827;
-  --tab-sync: #0f766e;
+  --tab-home: #1d1d1f;
+  --tab-agenda: #0071e3;
+  --tab-study: #5856d6;
+  --tab-courses: #248a3d;
+  --tab-tasks: #ff6b00;
+  --tab-ai: #1d1d1f;
+  --tab-sync: #0071e3;
   --tab-active-ink: #ffffff;
 
-  --accent-primary: #1a1917;
+  --accent-primary: #0071e3;
   --accent-primary-ink: #ffffff;
 
-  --selection-bg: #f4df9a;
-  --selection-ink: #1a1917;
-  --focus-ring: #4c5ee8;
+  --selection-bg: rgba(0, 113, 227, 0.18);
+  --selection-ink: #1d1d1f;
+  --focus-ring: #0071e3;
 }
 
 /* 2. Noir — Deep obsidian + brushed gold */
@@ -417,58 +422,69 @@
   --focus-ring: #38bdf8;
 }
 
-/* Universal Dark Mode overlay for light looks (Natural, Notebook, Japandi, Riviera, Seventies) */
+/* Universal Dark Mode overlay (Apple iOS/macOS Dark) */
 [data-mode='dark']:not([data-look='noir']):not([data-look='editorial']):not([data-look='arcade']) {
-  --bg-canvas: #121211;
-  --bg-card: #1a1a18;
-  --bg-subtle: #232320;
-  --bg-pill-inactive: #20201d;
-  --border-hairline: rgba(244, 239, 228, 0.1);
-  --border-strong: rgba(244, 239, 228, 0.2);
-  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.25);
-  --shadow-pill: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --bg-canvas: #000000;
+  --bg-card: #1c1c1e;
+  --bg-subtle: #2c2c2e;
+  --bg-pill-inactive: rgba(118, 118, 128, 0.24);
+  --border-hairline: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.55), 0 8px 24px rgba(0, 0, 0, 0.42), 0 20px 44px -12px rgba(0, 0, 0, 0.5);
+  --shadow-card-hover: 0 4px 10px rgba(0, 0, 0, 0.6), 0 14px 32px rgba(0, 0, 0, 0.5), 0 24px 52px -12px rgba(0, 0, 0, 0.6);
+  --shadow-pill: 0 2px 6px rgba(0, 0, 0, 0.5), 0 6px 18px rgba(10, 132, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --bevel-top: rgba(255, 255, 255, 0.14);
+  --bevel-bottom: rgba(0, 0, 0, 0.35);
+  --material-surface: rgba(28, 28, 30, 0.82);
+  --material-specular: rgba(255, 255, 255, 0.14);
 
-  --ink-primary: #f5f2eb;
-  --ink-secondary: #b9b4aa;
-  --ink-muted: #9c968b;
+  --ink-primary: #f5f5f7;
+  --ink-secondary: #aeaeb2;
+  --ink-muted: #8e8e93;
 
-  --tint-rose-bg: rgba(214, 92, 92, 0.14);
-  --tint-rose-border: rgba(232, 128, 128, 0.24);
-  --tint-rose-ink: #f8b4b4;
-  --tint-rose-badge-bg: rgba(214, 92, 92, 0.26);
+  --tint-rose-bg: rgba(255, 69, 58, 0.16);
+  --tint-rose-border: rgba(255, 69, 58, 0.28);
+  --tint-rose-ink: #ff8a80;
+  --tint-rose-badge-bg: rgba(255, 69, 58, 0.26);
 
-  --tint-amber-bg: rgba(218, 165, 68, 0.14);
-  --tint-amber-border: rgba(226, 182, 92, 0.24);
-  --tint-amber-ink: #f2d492;
-  --tint-amber-badge-bg: rgba(218, 165, 68, 0.26);
+  --tint-amber-bg: rgba(255, 159, 10, 0.16);
+  --tint-amber-border: rgba(255, 159, 10, 0.28);
+  --tint-amber-ink: #ffd180;
+  --tint-amber-badge-bg: rgba(255, 159, 10, 0.26);
 
-  --tint-lavender-bg: rgba(146, 124, 232, 0.14);
-  --tint-lavender-border: rgba(164, 146, 240, 0.24);
-  --tint-lavender-ink: #ccc0fb;
-  --tint-lavender-badge-bg: rgba(146, 124, 232, 0.26);
+  --tint-lavender-bg: rgba(94, 92, 230, 0.18);
+  --tint-lavender-border: rgba(94, 92, 230, 0.3);
+  --tint-lavender-ink: #b8b6ff;
+  --tint-lavender-badge-bg: rgba(94, 92, 230, 0.28);
 
-  --tint-mint-bg: rgba(68, 178, 122, 0.14);
-  --tint-mint-border: rgba(88, 196, 140, 0.24);
-  --tint-mint-ink: #9ae6be;
-  --tint-mint-badge-bg: rgba(68, 178, 122, 0.26);
+  --tint-mint-bg: rgba(48, 209, 88, 0.16);
+  --tint-mint-border: rgba(48, 209, 88, 0.28);
+  --tint-mint-ink: #80f0a0;
+  --tint-mint-badge-bg: rgba(48, 209, 88, 0.26);
 
-  --tint-sky-bg: rgba(86, 154, 232, 0.14);
-  --tint-sky-border: rgba(112, 172, 240, 0.24);
-  --tint-sky-ink: #add4fa;
-  --tint-sky-badge-bg: rgba(86, 154, 232, 0.26);
+  --tint-sky-bg: rgba(10, 132, 255, 0.18);
+  --tint-sky-border: rgba(10, 132, 255, 0.3);
+  --tint-sky-ink: #82c4ff;
+  --tint-sky-badge-bg: rgba(10, 132, 255, 0.28);
 
-  --banner-bg: linear-gradient(125deg, #272219 0%, #241b19 100%);
-  --banner-ink: #f5f2eb;
-  --banner-muted: #e2c278;
+  --banner-bg: linear-gradient(135deg, #1c1c1e 0%, #152238 100%);
+  --banner-ink: #f5f5f7;
+  --banner-muted: #0a84ff;
 
-  --accent-primary: #f5f2eb;
-  --accent-primary-ink: #121211;
-  --tab-home: #f5f2eb;
-  --tab-ai: #f5f2eb;
-  --tab-active-ink: #121211;
+  --accent-primary: #0a84ff;
+  --accent-primary-ink: #ffffff;
+  --tab-home: #0a84ff;
+  --tab-agenda: #0a84ff;
+  --tab-study: #5e5ce6;
+  --tab-courses: #30d158;
+  --tab-tasks: #ff9f0a;
+  --tab-ai: #0a84ff;
+  --tab-sync: #0a84ff;
+  --tab-active-ink: #ffffff;
 
-  --selection-bg: rgba(226, 194, 120, 0.28);
-  --selection-ink: #f5f2eb;
+  --selection-bg: rgba(10, 132, 255, 0.32);
+  --selection-ink: #f5f5f7;
+  --focus-ring: #0a84ff;
 }
 
 [data-mode='dark'][data-look='notebook'] body,
@@ -566,16 +582,163 @@ body {
 .surface-card {
   background-color: var(--bg-card);
   border: 1px solid var(--border-hairline);
-  border-radius: 18px;
-  box-shadow: var(--shadow-card);
-  transition: background-color 220ms var(--ease-out), border-color 220ms var(--ease-out);
+  border-radius: 20px;
+  box-shadow: inset 0 1px 0 var(--bevel-top, rgba(255, 255, 255, 0.1)), inset 0 -1px 0 var(--bevel-bottom, transparent), var(--shadow-card);
+  transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out), background-color 220ms var(--ease-out), border-color 220ms var(--ease-out);
+}
+
+.apple-segmented-nav {
+  background-color: var(--material-surface, var(--bg-card));
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--border-hairline);
+  box-shadow: inset 0 1px 0 var(--bevel-top, rgba(255, 255, 255, 0.2)), inset 0 -1px 0 var(--bevel-bottom, transparent), var(--shadow-card);
+  border-radius: 9999px;
+  padding: 4px;
 }
 
 .pressable {
-  transition: transform 140ms var(--ease-out), background-color 160ms var(--ease-out), color 160ms var(--ease-out), border-color 160ms var(--ease-out), opacity 160ms var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform 140ms var(--ease-out), box-shadow 180ms var(--ease-out), background-color 160ms var(--ease-out), color 160ms var(--ease-out), border-color 160ms var(--ease-out), opacity 160ms var(--ease-out);
 }
 .pressable:active {
-  transform: scale(0.96);
+  transform: translateY(0.5px) scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .surface-card:hover {
+    border-color: var(--border-strong);
+    box-shadow: inset 0 1px 0 var(--bevel-top, rgba(255, 255, 255, 0.16)), inset 0 -1px 0 var(--bevel-bottom, transparent), var(--shadow-card-hover, var(--shadow-card));
+  }
+  .pressable:hover {
+    transform: translateY(-1.5px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08), inset 0 1px 0 var(--bevel-top, rgba(255, 255, 255, 0.16));
+  }
+  .pressable:active {
+    transform: translateY(0.5px) scale(0.975);
+  }
+}
+
+@keyframes tabEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.tab-stage {
+  animation: tabEnter 240ms var(--ease-out) both;
+}
+
+@keyframes badgePop {
+  from {
+    opacity: 0;
+    transform: translateY(2px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes spotlightIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.badge-pop {
+  animation: badgePop 180ms var(--ease-out) both;
+}
+
+.mobile-bottom-nav {
+  background-color: color-mix(in srgb, var(--bg-card) 96%, transparent);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border-top: 1px solid var(--border-hairline);
+  box-shadow: inset 0 0.5px 0 var(--material-specular, transparent);
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Spotlight-style Command Palette (cmdk) */
+.cmdk-backdrop {
+  background-color: rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.cmdk-panel {
+  background-color: var(--material-surface, var(--bg-card));
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border-color: var(--border-strong);
+  color: var(--ink-primary);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.24), inset 0 0.5px 0 var(--material-specular, transparent);
+  animation: spotlightIn 160ms var(--ease-out) both;
+}
+.cmdk-panel:focus-within {
+  border-color: var(--focus-ring);
+}
+
+.cmdk-input-wrap {
+  border-color: var(--border-hairline);
+}
+
+.cmdk-input {
+  color: var(--ink-primary);
+}
+.cmdk-input:focus-visible {
+  outline: none;
+}
+.cmdk-input::placeholder {
+  color: var(--ink-muted);
+}
+
+[cmdk-group-heading] {
+  padding: 6px 10px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+}
+
+.cmdk-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.cmdk-item[data-selected='true'] {
+  background-color: var(--tint-sky-bg);
+  color: var(--ink-primary);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .apple-segmented-nav,
+  .mobile-bottom-nav,
+  .cmdk-panel {
+    background-color: var(--bg-card);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 /* Washi tape accent for Notebook look */

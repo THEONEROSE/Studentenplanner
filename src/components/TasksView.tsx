@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Check, Pin, Plus, Trash2 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { CalendarPlus, Check, Pin, Plus, Trash2 } from 'lucide-react';
 import { DashboardState, TaskItem } from '../types';
 import { formatISODate } from '../data/seed';
 import { COURSE_TINT, daysUntil, formatRelativeDay } from '../utils/schedule';
@@ -10,6 +10,8 @@ interface TasksViewProps {
   onToggleLockIn: (id: string) => void;
   onDeleteTask: (id: string) => void;
   onAddTask: (task: Omit<TaskItem, 'id'>) => void;
+  onScheduleTask?: (id: string) => void;
+  focusAddInputSignal?: number;
 }
 
 export const TasksView: React.FC<TasksViewProps> = ({
@@ -18,6 +20,8 @@ export const TasksView: React.FC<TasksViewProps> = ({
   onToggleLockIn,
   onDeleteTask,
   onAddTask,
+  onScheduleTask,
+  focusAddInputSignal = 0,
 }) => {
   const [filter, setFilter] = useState<'all' | 'active' | 'locked' | 'done'>('active');
   const [courseFilter, setCourseFilter] = useState<string>('all');
@@ -28,6 +32,13 @@ export const TasksView: React.FC<TasksViewProps> = ({
   const [dueDate, setDueDate] = useState(formatISODate(new Date()));
   const [priority, setPriority] = useState<TaskItem['priority']>('medium');
   const [lockIn, setLockIn] = useState(false);
+  const titleInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (focusAddInputSignal > 0) {
+      titleInputRef.current?.focus();
+    }
+  }, [focusAddInputSignal]);
 
   const courseById = new Map(state.courses.map((c) => [c.id, c]));
   const isNoir = state.look === 'noir';
@@ -132,6 +143,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
               const course = task.courseId ? courseById.get(task.courseId) : undefined;
               const tint = course ? COURSE_TINT[course.color] : null;
               const diff = daysUntil(task.dueDate);
+              const plannedEvent = state.events.find((e) => e.externalId === `task-slot-${task.id}`);
               return (
                 <div
                   key={task.id}
@@ -208,11 +220,38 @@ export const TasksView: React.FC<TasksViewProps> = ({
                             High priority
                           </span>
                         )}
+                        {plannedEvent && (
+                          <span
+                            className="badge-pop text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums"
+                            style={{
+                              backgroundColor: 'var(--tint-mint-bg)',
+                              color: 'var(--tint-mint-ink)',
+                            }}
+                          >
+                            Planned {formatRelativeDay(plannedEvent.date)} {plannedEvent.startTime}–{plannedEvent.endTime}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
+                    {!task.done && onScheduleTask && !plannedEvent && (
+                      <button
+                        type="button"
+                        onClick={() => onScheduleTask(task.id)}
+                        title="Schedule into next free 60m slot"
+                        aria-label={`Plan ${task.title}`}
+                        className="pressable inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] rounded-full text-[11.5px] font-bold cursor-pointer"
+                        style={{
+                          backgroundColor: 'var(--tint-sky-bg)',
+                          color: 'var(--tint-sky-ink)',
+                        }}
+                      >
+                        <CalendarPlus size={12} strokeWidth={2} />
+                        Plan
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => onToggleLockIn(task.id)}
@@ -249,6 +288,8 @@ export const TasksView: React.FC<TasksViewProps> = ({
       <form onSubmit={handleSubmit} className="lg:col-span-4 surface-card p-5 flex flex-col gap-3">
         <h3 className="text-[15.5px] font-bold">New task or assignment</h3>
         <input
+          id="new-task-title"
+          ref={titleInputRef}
           type="text"
           required
           maxLength={140}

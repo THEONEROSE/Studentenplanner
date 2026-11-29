@@ -1,16 +1,14 @@
 import { AgendaEvent, CourseColor } from '../types';
 import { formatISODate } from '../data/seed';
+import {
+  timeToMinutes as modTimeToMinutes,
+  minutesToTime as modMinutesToTime,
+  detectClashes as modDetectClashes,
+  findFreeWindows as modFindFreeWindows,
+} from '../modules/agenda/index.mjs';
 
-export function timeToMinutes(hhmm: string): number {
-  const [h, m] = hhmm.split(':').map(Number);
-  return (h || 0) * 60 + (m || 0);
-}
-
-export function minutesToTime(totalMinutes: number): string {
-  const h = Math.floor(totalMinutes / 60);
-  const m = totalMinutes % 60;
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-}
+export const timeToMinutes: (hhmm: string) => number = modTimeToMinutes;
+export const minutesToTime: (totalMinutes: number) => string = modMinutesToTime;
 
 export interface ClashInfo {
   date: string;
@@ -22,34 +20,8 @@ export function detectClashes(events: AgendaEvent[]): {
   clashingIds: Set<string>;
   clashes: ClashInfo[];
 } {
-  const clashingIds = new Set<string>();
-  const clashes: ClashInfo[] = [];
-  const byDate = new Map<string, AgendaEvent[]>();
-
-  for (const ev of events) {
-    const list = byDate.get(ev.date) ?? [];
-    list.push(ev);
-    byDate.set(ev.date, list);
-  }
-
-  for (const [date, list] of byDate.entries()) {
-    const sorted = [...list].sort(
-      (a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime)
-    );
-    for (let i = 0; i < sorted.length; i++) {
-      for (let j = i + 1; j < sorted.length; j++) {
-        const a = sorted[i];
-        const b = sorted[j];
-        if (timeToMinutes(b.startTime) < timeToMinutes(a.endTime)) {
-          clashingIds.add(a.id);
-          clashingIds.add(b.id);
-          clashes.push({ date, eventA: a, eventB: b });
-        }
-      }
-    }
-  }
-
-  return { clashingIds, clashes };
+  const res = modDetectClashes(events);
+  return { clashingIds: new Set(res.clashingIds), clashes: res.clashes };
 }
 
 export interface FreeWindow {
@@ -66,47 +38,7 @@ export function findFreeWindows(
   dayEnd = 20 * 60,
   minMinutes = 75
 ): FreeWindow[] {
-  const dayEvents = events
-    .filter((e) => e.date === date)
-    .map((e) => ({
-      start: Math.max(dayStart, timeToMinutes(e.startTime)),
-      end: Math.min(dayEnd, timeToMinutes(e.endTime)),
-    }))
-    .filter((e) => e.end > e.start)
-    .sort((a, b) => a.start - b.start);
-
-  const merged: { start: number; end: number }[] = [];
-  for (const ev of dayEvents) {
-    const prev = merged[merged.length - 1];
-    if (prev && ev.start <= prev.end) {
-      prev.end = Math.max(prev.end, ev.end);
-    } else {
-      merged.push({ ...ev });
-    }
-  }
-
-  const windows: FreeWindow[] = [];
-  let cursor = dayStart;
-  for (const block of merged) {
-    if (block.start - cursor >= minMinutes) {
-      windows.push({
-        date,
-        startTime: minutesToTime(cursor),
-        endTime: minutesToTime(block.start),
-        durationMinutes: block.start - cursor,
-      });
-    }
-    cursor = Math.max(cursor, block.end);
-  }
-  if (dayEnd - cursor >= minMinutes) {
-    windows.push({
-      date,
-      startTime: minutesToTime(cursor),
-      endTime: minutesToTime(dayEnd),
-      durationMinutes: dayEnd - cursor,
-    });
-  }
-  return windows;
+  return modFindFreeWindows(events, date, dayStart, dayEnd, minMinutes);
 }
 
 export function daysUntil(isoDate: string, now = new Date()): number {
@@ -151,40 +83,10 @@ export const COURSE_TINT: Record<
   CourseColor,
   { bg: string; ink: string; dot: string; border: string }
 > = {
-  indigo: {
-    bg: 'var(--tint-sky-bg)',
-    ink: 'var(--tint-sky-ink)',
-    dot: '#4c5ee8',
-    border: 'var(--tint-sky-border)',
-  },
-  violet: {
-    bg: 'var(--tint-lavender-bg)',
-    ink: 'var(--tint-lavender-ink)',
-    dot: '#7b4ce2',
-    border: 'var(--tint-lavender-border)',
-  },
-  emerald: {
-    bg: 'var(--tint-mint-bg)',
-    ink: 'var(--tint-mint-ink)',
-    dot: '#1b8a5a',
-    border: 'var(--tint-mint-border)',
-  },
-  amber: {
-    bg: 'var(--tint-amber-bg)',
-    ink: 'var(--tint-amber-ink)',
-    dot: '#c9881d',
-    border: 'var(--tint-amber-border)',
-  },
-  rose: {
-    bg: 'var(--tint-rose-bg)',
-    ink: 'var(--tint-rose-ink)',
-    dot: '#d24d4d',
-    border: 'var(--tint-rose-border)',
-  },
-  sky: {
-    bg: 'var(--tint-sky-bg)',
-    ink: 'var(--tint-sky-ink)',
-    dot: '#2570be',
-    border: 'var(--tint-sky-border)',
-  },
+  indigo: { bg: 'var(--tint-sky-bg)', ink: 'var(--tint-sky-ink)', dot: '#4c5ee8', border: 'var(--tint-sky-border)' },
+  violet: { bg: 'var(--tint-lavender-bg)', ink: 'var(--tint-lavender-ink)', dot: '#7b4ce2', border: 'var(--tint-lavender-border)' },
+  emerald: { bg: 'var(--tint-mint-bg)', ink: 'var(--tint-mint-ink)', dot: '#1b8a5a', border: 'var(--tint-mint-border)' },
+  amber: { bg: 'var(--tint-amber-bg)', ink: 'var(--tint-amber-ink)', dot: '#c9881d', border: 'var(--tint-amber-border)' },
+  rose: { bg: 'var(--tint-rose-bg)', ink: 'var(--tint-rose-ink)', dot: '#d24d4d', border: 'var(--tint-rose-border)' },
+  sky: { bg: 'var(--tint-sky-bg)', ink: 'var(--tint-sky-ink)', dot: '#2570be', border: 'var(--tint-sky-border)' },
 };

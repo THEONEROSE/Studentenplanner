@@ -232,6 +232,7 @@ function validateTasks(raw: unknown): TaskItem[] {
       title,
       subtitle: asTrimmedString(t.subtitle, 200) || undefined,
       courseId: asTrimmedString(t.courseId, 80) || undefined,
+      externalId: asTrimmedString(t.externalId, 200) || undefined,
       dueDate,
       priority,
       lockIn: Boolean(t.lockIn),
@@ -358,7 +359,14 @@ export function validateDashboardCandidate(
       ),
       customModelId: asTrimmedString(rawAi.customModelId, 120, ''),
       ollamaUrl: sanitizeOllamaUrl(typeof rawAi.ollamaUrl === 'string' ? rawAi.ollamaUrl : undefined),
-      apiKeys: sessionApiKeys,
+      apiKeys:
+        sessionApiKeys && typeof sessionApiKeys === 'object' && !Array.isArray(sessionApiKeys)
+          ? Object.fromEntries(
+              Object.entries(sessionApiKeys).filter(
+                (entry): entry is [string, string] => typeof entry[1] === 'string'
+              )
+            )
+          : {},
     },
     aiMessages: validateAiMessages(candidate.aiMessages),
     syncSettings: {

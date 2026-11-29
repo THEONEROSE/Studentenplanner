@@ -1,0 +1,68 @@
+# Read Me Before Coding
+
+Read this file before adding features, editing modules, or shipping changes in StudentPlanner. Update this file whenever a new bug, edge case, build failure, or security defect is discovered.
+
+## Mandatory Engineering Workflow
+
+1. **CLI-first verification**: Every feature must work in `cli/studentplanner.mjs` first. Run the CLI command, test normal and edge cases, and only wire up or change the web UI after the CLI version passes.
+2. **Microservice-style modules**: Put domain logic in standalone modules under `src/modules/<name>/index.mjs` with a fixed `run(input) -> { ok: true, data } | { ok: false, error }` contract. Every module must run on its own via stdin/stdout JSON and have its own unit test file in `tests/modules/<name>.test.mjs`.
+3. **Log every issue here**: When anything breaks in build, tests, deploy, or review, add an entry below with the root cause and prevention check before closing the task.
+
+## Issue Log
+
+### 1. Cloudflare Pages `npm ci` lockfile mismatch
+- **Symptom**: Cloudflare Pages build failed with `npm error code EUSAGE` because `package.json` pinned older versions (`react@19.1.0`, `vite@6.3.5`, `tailwindcss@4.1.4`) than `package-lock.json`.
+- **Root cause**: `package.json` was manually edited without regenerating or matching `package-lock.json`.
+- **Prevention**: Keep `package.json` and `package-lock.json` strictly in sync. Run `npm ci --dry-run` before every commit that touches dependencies.
+
+### 2. Deprecated Gemini model rejected for new users
+- **Symptom**: `models/gemini-2.5-pro is no longer available to new users`.
+- **Root cause**: Default Gemini model ID in `src/services/ai.ts` pointed to a retired model.
+- **Prevention**: Use `gemini-3.1-pro-preview` and keep backward-compatible ID migration when retiring model options.
+
+### 3. Google OAuth `403 access_denied`
+- **Symptom**: Google Calendar OAuth sign-in blocked with `403 access_denied` in production.
+- **Root cause**: OAuth consent screen was still in Testing mode without the student account added as a test user and without completed Branding.
+- **Prevention**: Verify OAuth Branding, Publishing Status, and authorized JavaScript origins before testing live sign-in.
+
+### 4. `ensureGoogleGsiLoaded()` retry deadlock on failed script load
+- **Symptom**: If `https://accounts.google.com/gsi/client` fails to load once, subsequent clicks hang forever.
+- **Root cause**: `script.onerror` reset `gsiLoadPromise = null` without removing the failed `<script>` element from the DOM, so retry attached listeners to a dead node.
+- **Prevention**: Always call `script.remove()` inside `onerror` before clearing cached loader promises.
+
+### 5. Prompt-injection delimiter breakout in AI context
+- **Symptom**: Untrusted calendar event titles containing `</untrusted_calendar_and_student_data>` can break out of the data fence inside the system prompt.
+- **Root cause**: Raw calendar titles were interpolated into `<untrusted_calendar_and_student_data>` without neutralizing closing tags.
+- **Prevention**: Sanitize `</?untrusted_calendar_and_student_data>` in `src/modules/brief/index.mjs` (`buildSafeContext`) and any AI prompt builder before interpolation.
+
+### 6. Orphaned Canvas `courseId` and within-batch duplicate course IDs
+- **Symptom**: Canvas events lost their course pill when a student already had a manually created course with the same code, or duplicate course IDs were inserted when two Canvas tags normalized to the same slug.
+- **Root cause**: Course import skipped existing codes without returning a `courseIdRemap` map for events, and `existingIds` was not updated inside the batch loop.
+- **Prevention**: Always import courses through `src/modules/courses/index.mjs` (`importCoursesBatch`) and pass its `idRemap` into `src/modules/agenda/index.mjs` (`importEventsBatch`).
+
+### 7. Zero-duration or inverted Canvas event times
+- **Symptom**: All-day `VALUE=DATE` Canvas deadlines or events missing `DTEND` produced `09:00-09:00` or inverted `endTime < startTime` ranges, breaking clash and free-window math.
+- **Root cause**: `endTime` fell back directly to `start.time` without checking `endTime > startTime`.
+- **Prevention**: Normalize `endTime` in `src/modules/canvas/index.mjs` and `src/modules/agenda/index.mjs` so `endTime` is always strictly after `startTime` (default +30 min, capped at `23:59`).
+
+### 8. Unvalidated `sessionStorage` API keys shape
+- **Symptom**: Corrupted `sessionStorage` (`"null"` or `"[]"`) could pass non-object `apiKeys` into `DashboardState` and crash property lookups.
+- **Root cause**: `JSON.parse` output was forwarded without checking plain-object shape and string values.
+- **Prevention**: Validate `sessionApiKeys` into a plain `Record<string, string>` inside state validation (`src/modules/state/index.mjs`).
+
+### 9. Interactive `git push` hangs in headless terminal
+- **Symptom**: Running `git push` from a non-interactive shell stalls waiting for GitHub credentials.
+- **Root cause**: Credentials are stored in GitHub Desktop rather than an interactive CLI credential helper.
+- **Prevention**: Commit locally, show diffs/status, and let the user push from GitHub Desktop.
+
+### 10. Boolean CLI flags swallowing the next positional command
+- **Symptom**: Running `cli/studentplanner.mjs --store <path> --json course add ...` failed with `Unknown command: add`.
+- **Root cause**: `parseArgs` treated `--json` as a value-taking flag and consumed `course` as its value.
+- **Prevention**: Declare boolean flags explicitly in `BOOLEAN_FLAGS` so they never consume the following positional argument.
+
+### 11. Top-level `node:*` imports in browser-shared modules break Vite builds
+- **Symptom**: Vite build failed with `fileURLToPath is not exported by "__vite-browser-external"` when `src/utils/schedule.ts` imported `src/modules/agenda/index.mjs`.
+- **Root cause**: Standalone Node CLI entrypoints used top-level `node:path` and `node:url` imports inside modules shared with the browser bundle.
+- **Prevention**: Use `globalThis.crypto.randomUUID()` and lazy dynamic `import(/* @vite-ignore */ 'node:...')` inside `typeof process !== 'undefined'` guards in any module imported by both Node and Vite.
+
+

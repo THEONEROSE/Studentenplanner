@@ -1,7 +1,8 @@
-import { AgendaEvent, Course, CourseColor, EventSource } from '../types';
+import { AgendaEvent, Course, EventSource } from '../types';
 import { formatISODate } from '../data/seed';
 import { sanitizeHttpsUrl } from '../utils/security';
 import { parseJsonSafe } from '../utils/http';
+import { parseCanvasIcs } from '../modules/canvas/index.mjs';
 
 declare global {
   interface Window {
@@ -131,15 +132,11 @@ export function parseIcsText(
   return events;
 }
 
-export async function fetchAndParseIcs(
-  icsUrl: string,
-  source: EventSource,
-  defaultCategory: AgendaEvent['category'] = 'class'
-): Promise<Omit<AgendaEvent, 'id'>[]> {
+async function fetchIcsRaw(icsUrl: string, label: string): Promise<string> {
   const proxyUrl = `/api/ics-proxy?url=${encodeURIComponent(icsUrl.trim())}`;
   const res = await fetch(proxyUrl);
   if (!res.ok) {
-    let msg = `Calendar sync failed (HTTP ${res.status})`;
+    let msg = `${label} sync failed (HTTP ${res.status})`;
     try {
       const errJson = await res.json();
       if (errJson?.error) msg = errJson.error;
@@ -150,172 +147,31 @@ export async function fetchAndParseIcs(
   }
   const text = await res.text();
   if (!text.includes('BEGIN:VCALENDAR')) {
-    throw new Error('The URL did not return a valid iCalendar (.ics) feed.');
+    throw new Error(`The URL did not return a valid ${label} iCalendar (.ics) feed.`);
   }
-  return parseIcsText(text, source, defaultCategory);
+  return text;
 }
 
-const CANVAS_COLORS: CourseColor[] = ['indigo', 'emerald', 'violet', 'amber', 'rose', 'sky'];
-
-function extractCanvasCourseTag(summary: string): {
-  cleanTitle: string;
-  courseTag: string | null;
-} {
-  // Canvas appends [Course Name or Code] at the end of SUMMARY
-  const bracketMatch = /^(.*?)\s*\[([^\]]+)\]\s*$/.exec(summary);
-  if (bracketMatch && bracketMatch[2].trim()) {
-    return {
-      cleanTitle: bracketMatch[1].trim() || summary,
-      courseTag: bracketMatch[2].trim(),
-    };
-  }
-  return { cleanTitle: summary, courseTag: null };
+export async function fetchAndParseIcs(
+  icsUrl: string,
+  source: EventSource,
+  defaultCategory: AgendaEvent['category'] = 'class'
+): Promise<Omit<AgendaEvent, 'id'>[]> {
+  return parseIcsText(await fetchIcsRaw(icsUrl, 'Calendar'), source, defaultCategory);
 }
 
-function splitCourseTagToCodeAndName(tag: string): { code: string; name: string } {
-  // Handle patterns like "ICT 204 - Webdevelopment" or "NED201: Nederlands"
-  const sepMatch = /^([A-Za-z0-9._-]{2,14}(?:\s+\d{2,4}[A-Za-z]?)?)\s*[-:–·]\s*(.+)$/.exec(tag);
-  if (sepMatch) {
-    return {
-      code: sepMatch[1].trim().toUpperCase().slice(0, 20),
-      name: sepMatch[2].trim().slice(0, 100),
-    };
-  }
-  const words = tag.split(/\s+/);
-  const shortCode =
-    tag.length <= 14
-      ? tag.toUpperCase()
-      : words.slice(0, 2).join(' ').toUpperCase().slice(0, 16);
-  return {
-    code: shortCode,
-    name: tag.slice(0, 100),
-  };
-}
-
-/**
- * Parses a Canvas LMS iCal (.ics) feed into both upcoming Agenda events AND extracted Courses.
- */
 export function parseCanvasIcsText(icsText: string): {
   events: Omit<AgendaEvent, 'id'>[];
   courses: Course[];
 } {
-  const unfolded = icsText.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '');
-  const lines = unfolded.split(/\r?\n/);
-
-  const now = new Date();
-  const minDate = new Date(now);
-  minDate.setDate(minDate.getDate() - 1);
-  const maxDate = new Date(now);
-  maxDate.setDate(maxDate.getDate() + 30); // 30-day window for Canvas assignments & classes
-  const minIso = formatISODate(minDate);
-  const maxIso = formatISODate(maxDate);
-
-  const coursesByTag = new Map<string, Course>();
-  const events: Omit<AgendaEvent, 'id'>[] = [];
-
-  let inEvent = false;
-  let current: Record<string, string> = {};
-
-  for (const line of lines) {
-    if (line === 'BEGIN:VEVENT') {
-      inEvent = true;
-      current = {};
-      continue;
-    }
-    if (line === 'END:VEVENT') {
-      inEvent = false;
-      const start = current.DTSTART ? parseIcsDateTime(current.DTSTART) : null;
-      const end = current.DTEND ? parseIcsDateTime(current.DTEND) : null;
-      const rawSummary = current.SUMMARY ? unescapeIcsText(current.SUMMARY) : '';
-      if (!rawSummary) continue;
-
-      const { cleanTitle, courseTag } = extractCanvasCourseTag(rawSummary);
-      let matchedCourseId: string | undefined;
-
-      // Extract course across the entire semester feed (even if event date is outside current 30d window)
-      if (courseTag) {
-        const normKey = courseTag.toLowerCase();
-        let course = coursesByTag.get(normKey);
-        if (!course) {
-          const { code, name } = splitCourseTagToCodeAndName(courseTag);
-          const color = CANVAS_COLORS[coursesByTag.size % CANVAS_COLORS.length];
-          const slug = normKey.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
-          course = {
-            id: `canvas-${slug || coursesByTag.size + 1}`,
-            code,
-            name,
-            instructor: 'Canvas LMS',
-            room: current.LOCATION ? unescapeIcsText(current.LOCATION).slice(0, 60) : 'Canvas',
-            schedule: 'Canvas Feed',
-            color,
-            credits: 3,
-            currentGrade: 85,
-            targetGrade: 90,
-            completedTopics: 0,
-            totalTopics: 10,
-          };
-          coursesByTag.set(normKey, course);
-        }
-        matchedCourseId = course.id;
-      }
-
-      if (start && start.date >= minIso && start.date <= maxIso) {
-        const uid = current.UID || '';
-        const isAssignment =
-          /assignment/i.test(uid) || /\b(deadline|inleveren|opdracht|due|quiz|toets)\b/i.test(cleanTitle);
-        const loc = current.LOCATION ? unescapeIcsText(current.LOCATION) : '';
-
-        events.push({
-          title: cleanTitle,
-          date: start.date,
-          startTime: start.time,
-          endTime: end?.time || start.time,
-          category: isAssignment ? 'deadline' : 'class',
-          source: 'canvas',
-          courseId: matchedCourseId,
-          externalId: uid || `canvas-${start.date}-${start.time}-${cleanTitle}`,
-          location: loc || (courseTag ?? 'Canvas'),
-        });
-      }
-      continue;
-    }
-    if (!inEvent) continue;
-
-    const colonIdx = line.indexOf(':');
-    if (colonIdx === -1) continue;
-    const rawKey = line.slice(0, colonIdx).toUpperCase();
-    const key = rawKey.split(';')[0];
-    const value = line.slice(colonIdx + 1);
-    current[key] = value;
-  }
-
-  return {
-    events,
-    courses: Array.from(coursesByTag.values()),
-  };
+  return parseCanvasIcs(icsText);
 }
 
 export async function fetchAndParseCanvasIcs(icsUrl: string): Promise<{
   events: Omit<AgendaEvent, 'id'>[];
   courses: Course[];
 }> {
-  const proxyUrl = `/api/ics-proxy?url=${encodeURIComponent(icsUrl.trim())}`;
-  const res = await fetch(proxyUrl);
-  if (!res.ok) {
-    let msg = `Canvas sync failed (HTTP ${res.status})`;
-    try {
-      const errJson = await res.json();
-      if (errJson?.error) msg = errJson.error;
-    } catch {
-      // ignore
-    }
-    throw new Error(msg);
-  }
-  const text = await res.text();
-  if (!text.includes('BEGIN:VCALENDAR')) {
-    throw new Error('The URL did not return a valid Canvas iCalendar (.ics) feed.');
-  }
-  return parseCanvasIcsText(text);
+  return parseCanvasIcsText(await fetchIcsRaw(icsUrl, 'Canvas'));
 }
 
 // ============================================================================
@@ -344,6 +200,7 @@ function ensureGoogleGsiLoaded(): Promise<void> {
     script.defer = true;
     script.onload = () => resolve();
     script.onerror = () => {
+      script.remove();
       gsiLoadPromise = null;
       reject(new Error('Could not load Google Identity Services. Check your internet connection.'));
     };

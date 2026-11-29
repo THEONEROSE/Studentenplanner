@@ -162,17 +162,34 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                 Wide open day. Add a class, study block, or deadline from the panel on the right.
               </div>
             ) : (
-              dayEvents.map((ev) => {
+              dayEvents.map((ev, idx) => {
                 const isClash = clashingIds.has(ev.id);
                 const course = ev.courseId ? courseById.get(ev.courseId) : undefined;
                 const tint = course ? COURSE_TINT[course.color] : null;
+                const nextEv = dayEvents[idx + 1];
+                const gapMinutes = nextEv
+                  ? timeToMinutes(nextEv.startTime) - timeToMinutes(ev.endTime)
+                  : 0;
+                const gapBarPct = Math.min(100, Math.max(18, Math.round((gapMinutes / 240) * 100)));
+                const categoryAccent =
+                  ev.category === 'deadline'
+                    ? '#d24d4d'
+                    : ev.category === 'study'
+                    ? '#1b8a5a'
+                    : ev.category === 'work'
+                    ? '#c9881d'
+                    : ev.category === 'class'
+                    ? '#4c5ee8'
+                    : 'var(--border-strong)';
                 return (
+                  <React.Fragment key={ev.id}>
                   <div
-                    key={ev.id}
                     className="group flex items-start justify-between gap-3 p-3.5 rounded-[12px] border"
                     style={{
                       backgroundColor: isClash ? 'var(--tint-rose-bg)' : 'var(--bg-subtle)',
                       borderColor: isClash ? 'var(--tint-rose-border)' : 'var(--border-hairline)',
+                      borderLeftWidth: '3px',
+                      borderLeftColor: isClash ? '#d24d4d' : categoryAccent,
                     }}
                   >
                     <div className="flex items-start gap-3.5 min-w-0">
@@ -283,6 +300,53 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                       <Trash2 size={14} strokeWidth={1.75} />
                     </button>
                   </div>
+                  {gapMinutes >= 45 && nextEv && (
+                    <div
+                      className="flex items-center justify-between gap-3 px-3 py-2 rounded-[10px] border border-dashed"
+                      style={{
+                        borderColor: 'var(--border-hairline)',
+                        backgroundColor: 'transparent',
+                      }}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <span
+                          className="text-[11px] font-semibold tabular-nums shrink-0"
+                          style={{ color: 'var(--ink-muted)' }}
+                        >
+                          {Math.floor(gapMinutes / 60) > 0 ? `${Math.floor(gapMinutes / 60)}h ` : ''}
+                          {gapMinutes % 60 > 0 ? `${gapMinutes % 60}m ` : ''}
+                          free · {ev.endTime}–{nextEv.startTime}
+                        </span>
+                        <div
+                          className="hidden sm:block h-1.5 flex-1 rounded-full overflow-hidden"
+                          style={{ backgroundColor: 'var(--bg-subtle)' }}
+                          aria-hidden="true"
+                        >
+                          <div
+                            className="h-full rounded-full"
+                            style={{
+                              width: `${gapBarPct}%`,
+                              backgroundColor: 'var(--tint-mint-ink)',
+                              opacity: 0.45,
+                            }}
+                          />
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleQuickBlock(ev.endTime, nextEv.startTime)}
+                        className="pressable inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 cursor-pointer"
+                        style={{
+                          backgroundColor: 'var(--tint-mint-bg)',
+                          color: 'var(--tint-mint-ink)',
+                        }}
+                      >
+                        <CalendarPlus size={11} strokeWidth={2.25} />
+                        Block
+                      </button>
+                    </div>
+                  )}
+                  </React.Fragment>
                 );
               })
             )}

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { toast } from 'sonner';
 import {
   BookOpen,
   Calendar,
@@ -21,7 +22,7 @@ import {
   parseIcsText,
   requestGoogleCalendarToken,
 } from '../services/integrations';
-import { MAX_UPLOAD_BYTES, createPortableBackup } from '../utils/security';
+import { MAX_UPLOAD_BYTES } from '../utils/security';
 
 interface SyncViewProps {
   state: DashboardState;
@@ -29,6 +30,7 @@ interface SyncViewProps {
   onImportEvents: (events: Omit<AgendaEvent, 'id'>[], replaceSource?: EventSource) => void;
   onImportCourses: (courses: Course[]) => void;
   onImportBackup: (rawJson: string) => void;
+  onExportBackup: () => void;
 }
 
 export const SyncView: React.FC<SyncViewProps> = ({
@@ -37,6 +39,7 @@ export const SyncView: React.FC<SyncViewProps> = ({
   onImportEvents,
   onImportCourses,
   onImportBackup,
+  onExportBackup,
 }) => {
   const { syncSettings } = state;
 
@@ -44,9 +47,15 @@ export const SyncView: React.FC<SyncViewProps> = ({
   const [googleToken, setGoogleToken] = useState<string>('');
   const [msToken, setMsToken] = useState<string>('');
 
-  const [statusMsg, setStatusMsg] = useState<{ tone: 'mint' | 'rose'; text: string } | null>(
+  const [statusMsg, setStatusMsgState] = useState<{ tone: 'mint' | 'rose'; text: string } | null>(
     null
   );
+  const setStatusMsg = (next: { tone: 'mint' | 'rose'; text: string } | null) => {
+    setStatusMsgState(next);
+    if (!next) return;
+    if (next.tone === 'mint') toast.success(next.text);
+    else toast.error(next.text);
+  };
   const [busy, setBusy] = useState<string | null>(null);
 
   const stampNow = () =>
@@ -660,15 +669,8 @@ export const SyncView: React.FC<SyncViewProps> = ({
             <button
               type="button"
               onClick={() => {
-                const json = createPortableBackup(state);
-                const blob = new Blob([json], { type: 'application/json' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `studentplanner-backup-${new Date().toISOString().slice(0, 10)}.json`;
-                a.click();
-                URL.revokeObjectURL(url);
-                setStatusMsg({
+                onExportBackup();
+                setStatusMsgState({
                   tone: 'mint',
                   text: 'Exported portable backup (.json) with API keys stripped for safety.',
                 });

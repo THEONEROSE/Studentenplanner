@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Toaster, toast } from 'sonner';
 import {
   BookOpen,
   Calendar,
@@ -13,6 +14,7 @@ import {
   Palette,
   RefreshCw,
   RotateCcw,
+  Search,
   Shuffle,
   Sparkles,
   Sun,
@@ -34,7 +36,14 @@ import { createSeedState, formatISODate } from './data/seed';
 import { LOOK_CATALOG, getLookMeta, getRandomOtherLook } from './data/looks';
 import { getSelectedModelOption } from './services/ai';
 import { getGreeting } from './utils/schedule';
-import { createUuid, parsePortableBackup, validateDashboardCandidate } from './utils/security';
+import {
+  createPortableBackup,
+  createUuid,
+  parsePortableBackup,
+  validateDashboardCandidate,
+} from './utils/security';
+import { mirrorDeadlinesToTasks, scheduleTaskIntoNextFreeWindow } from './modules/tasks/index.mjs';
+import { fetchAndParseCanvasIcs, fetchAndParseIcs } from './services/integrations';
 import { HomeView } from './components/HomeView';
 
 const AgendaView = lazy(() =>
@@ -54,6 +63,9 @@ const AIBriefView = lazy(() =>
 );
 const SyncView = lazy(() =>
   import('./components/SyncView').then((m) => ({ default: m.SyncView }))
+);
+const CommandPalette = lazy(() =>
+  import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette }))
 );
 
 function ensureOptionalFontLoaded(family: 'serif' | 'hand') {
@@ -92,6 +104,13 @@ const TABS: {
   { id: 'sync', label: 'Sync', icon: Link2, colorVar: 'var(--tab-sync, var(--accent-primary))' },
 ];
 
+const PRIMARY_TABS = TABS.filter((t) =>
+  t.id === 'home' || t.id === 'agenda' || t.id === 'tasks' || t.id === 'study'
+);
+const UTILITY_TABS = TABS.filter((t) =>
+  t.id === 'courses' || t.id === 'sync' || t.id === 'ai'
+);
+
 function loadState(): DashboardState {
   const seed = createSeedState();
   let sessionKeys: DashboardState['aiSettings']['apiKeys'] = {};
@@ -121,7 +140,11 @@ export function App() {
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(state.userName);
   const [lookMenuOpen, setLookMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [focusTaskInputSignal, setFocusTaskInputSignal] = useState(0);
   const lookMenuRef = useRef<HTMLDivElement>(null);
+  const priorFocusRef = useRef<HTMLElement | null>(null);
+  const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || '');
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
   const [refreshedAt, setRefreshedAt] = useState(() =>
@@ -136,6 +159,89 @@ export function App() {
     };
     window.addEventListener('beforeinstallprompt', handler);
     return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  useEffect(() => {
+    const prefetch = () => {
+      void import('./components/AgendaView');
+      void import('./components/TasksView');
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(prefetch);
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(prefetch, 300);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const AUTO_SYNC_KEY = 'salah-hq-last-autosync-ms';
+    const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
+    const lastMs = Number(localStorage.getItem(AUTO_SYNC_KEY) || 0);
+    if (Date.now() - lastMs < SIX_HOURS_MS) return;
+
+    const canvasUrl = state.syncSettings.canvasIcsUrl.trim();
+    const portaalUrl = state.syncSettings.portaalIcsUrl.trim();
+    if (!canvasUrl && !portaalUrl) return;
+
+    localStorage.setItem(AUTO_SYNC_KEY, String(Date.now()));
+    const stamp = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+    if (canvasUrl) {
+      fetchAndParseCanvasIcs(canvasUrl)
+        .then(({ events, courses }) => {
+          setState((s) => {
+            const existingCodes = new Set(s.courses.map((c) => c.code.toLowerCase()));
+            const existingIds = new Set(s.courses.map((c) => c.id));
+            const nextCourses = [...s.courses];
+            for (const c of courses) {
+              const codeKey = c.code.toLowerCase();
+              if (existingCodes.has(codeKey) || existingIds.has(c.id)) continue;
+              existingCodes.add(codeKey);
+              existingIds.add(c.id);
+              nextCourses.push(c);
+            }
+            const kept = s.events.filter((ev) => ev.source !== 'canvas');
+            const added = events.map((ev) => ({ ...ev, id: createUuid() }));
+            const nextEvents = [...kept, ...added];
+            const { tasks: nextTasks } = mirrorDeadlinesToTasks(s.tasks, nextEvents);
+            return {
+              ...s,
+              courses: nextCourses,
+              events: nextEvents,
+              tasks: nextTasks,
+              syncSettings: { ...s.syncSettings, canvasLastSync: stamp },
+            };
+          });
+        })
+        .catch(() => {
+          // Silent background refresh failure; user can retry manually in Sync tab
+        });
+    }
+
+    if (portaalUrl) {
+      fetchAndParseIcs(portaalUrl, 'portaal', 'class')
+        .then((events) => {
+          setState((s) => {
+            const kept = s.events.filter((ev) => ev.source !== 'portaal');
+            const added = events.map((ev) => ({ ...ev, id: createUuid() }));
+            return {
+              ...s,
+              events: [...kept, ...added],
+              syncSettings: { ...s.syncSettings, portaalLastSync: stamp },
+            };
+          });
+        })
+        .catch(() => {
+          // Silent background refresh failure
+        });
+    }
+    // Run once on mount for saved feeds
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -193,6 +299,40 @@ export function App() {
   const isDarkActive = currentLook.isDark || state.darkMode;
   const activeModel = getSelectedModelOption(state.aiSettings.selectedModelOptionId);
 
+  const openPalette = () => {
+    if (document.activeElement instanceof HTMLElement) {
+      priorFocusRef.current = document.activeElement;
+    }
+    setPaletteOpen(true);
+  };
+
+  const closePalette = (restoreFocus = true) => {
+    setPaletteOpen(false);
+    if (restoreFocus && priorFocusRef.current) {
+      const target = priorFocusRef.current;
+      priorFocusRef.current = null;
+      window.requestAnimationFrame(() => target.focus());
+    } else {
+      priorFocusRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((wasOpen) => {
+          if (!wasOpen && document.activeElement instanceof HTMLElement) {
+            priorFocusRef.current = document.activeElement;
+          }
+          return !wasOpen;
+        });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const handleToggleDarkMode = () => {
     setState((s) => {
       const meta = getLookMeta(s.look);
@@ -204,6 +344,52 @@ export function App() {
     });
   };
 
+  const handleSelectLook = (lookId: LookTheme) => {
+    const meta = getLookMeta(lookId);
+    setState((s) => ({
+      ...s,
+      look: lookId,
+      darkMode: meta.isDark ? true : false,
+    }));
+  };
+
+  const handleShuffleLook = () => {
+    setState((s) => {
+      const next = getRandomOtherLook(s.look);
+      return { ...s, look: next, darkMode: getLookMeta(next).isDark };
+    });
+  };
+
+  const handleExportBackup = () => {
+    const json = createPortableBackup(state);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `studentplanner-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('Portable backup exported (.json)');
+  };
+
+  const handleAddTaskShortcut = () => {
+    setActiveTab('tasks');
+    setFocusTaskInputSignal((n) => n + 1);
+  };
+
+  const handleToggleTaskById = (id: string) => {
+    const target = state.tasks.find((t) => t.id === id);
+    setState((s) => ({
+      ...s,
+      tasks: s.tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t)),
+    }));
+    if (target) {
+      const toastId = `task-toggle-${id}`;
+      if (!target.done) toast.success(`Completed "${target.title}"`, { id: toastId });
+      else toast.info(`Reopened "${target.title}"`, { id: toastId });
+    }
+  };
+
   const handleRefresh = () => {
     setIsRefreshing(true);
     setRefreshedAt(
@@ -213,12 +399,25 @@ export function App() {
   };
 
   const handleResetDemo = () => {
+    const snapshot = state;
     const fresh = createSeedState();
     setState({
       ...fresh,
       look: state.look,
+      darkMode: state.darkMode,
       userName: state.userName,
       aiSettings: state.aiSettings,
+    });
+    toast.info('All local data cleared', {
+      id: 'clear-all-data',
+      duration: 7000,
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          setState(snapshot);
+          toast.success('Restored previous data', { id: 'clear-all-data' });
+        },
+      },
     });
   };
 
@@ -237,7 +436,7 @@ export function App() {
   const isArcade = state.look === 'arcade';
 
   return (
-    <div className="notebook-canvas min-h-dvh pb-16">
+    <div className="notebook-canvas min-h-dvh pb-24 md:pb-16">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-full focus:text-[13px] focus:font-bold"
@@ -313,8 +512,8 @@ export function App() {
             </div>
           </div>
 
-          {/* Right Controls: Install App (when available) + Active AI Model Pill + 8-Look Picker + Shuffle + Refresh */}
-          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          {/* Right Controls: Compact Utility Tabs (Courses, Sync, AI) + Dark Mode + Appearance Settings */}
+          <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
             {installPrompt && (
               <button
                 type="button"
@@ -330,32 +529,78 @@ export function App() {
                 }}
               >
                 <Download size={13} strokeWidth={2.25} />
-                Install App
+                Install
               </button>
             )}
+
+            {UTILITY_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setActiveTab(tab.id)}
+                  title={tab.id === 'ai' ? `${tab.label} · ${activeModel.label}` : tab.label}
+                  className="pressable inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-full text-[12px] font-bold border cursor-pointer"
+                  style={{
+                    backgroundColor: active ? tab.colorVar : 'var(--bg-card)',
+                    borderColor: active ? 'transparent' : 'var(--border-hairline)',
+                    color: active ? 'var(--tab-active-ink)' : 'var(--ink-secondary)',
+                    boxShadow: active ? 'var(--shadow-pill)' : 'none',
+                  }}
+                >
+                  <Icon size={13} strokeWidth={2} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+
             <button
               type="button"
-              onClick={() => setActiveTab('ai')}
-              title="Open AI Brief & switch AI model"
-              className="pressable inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-[12px] font-bold border cursor-pointer"
+              onClick={openPalette}
+              aria-label="Open command palette"
+              title={`Search commands (${isMac ? '⌘K' : 'Ctrl+K'})`}
+              className="pressable inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[38px] min-w-[38px] rounded-full text-[12px] font-semibold border cursor-pointer"
               style={{
-                backgroundColor: 'var(--tint-lavender-bg)',
-                borderColor: 'var(--tint-lavender-border)',
-                color: 'var(--tint-lavender-ink)',
+                backgroundColor: 'var(--bg-card)',
+                borderColor: 'var(--border-hairline)',
+                color: 'var(--ink-secondary)',
               }}
             >
-              <Sparkles size={13} strokeWidth={2} />
-              <span className="max-w-[130px] truncate">{activeModel.label}</span>
+              <Search size={14} strokeWidth={2} />
+              <kbd className="hidden sm:inline text-[11px] font-semibold font-sans">
+                {isMac ? '⌘K' : 'Ctrl+K'}
+              </kbd>
             </button>
 
-            {/* 8-Look Picker Popover */}
+            <button
+              type="button"
+              onClick={handleToggleDarkMode}
+              aria-pressed={isDarkActive}
+              title={isDarkActive ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label={isDarkActive ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              className="pressable inline-flex items-center justify-center w-9 h-9 rounded-full border cursor-pointer"
+              style={{
+                backgroundColor: 'var(--bg-card)',
+                borderColor: 'var(--border-hairline)',
+                color: 'var(--ink-primary)',
+              }}
+            >
+              {isDarkActive ? <Sun size={14} strokeWidth={2} /> : <Moon size={14} strokeWidth={2} />}
+            </button>
+
+            {/* Appearance & Settings Popover (keeps all 8 looks + refresh out of the main bar) */}
             <div className="relative" ref={lookMenuRef}>
               <button
                 type="button"
                 aria-expanded={lookMenuOpen}
                 aria-haspopup="menu"
+                aria-label="Appearance and looks"
+                title={`Look: ${currentLook.label}`}
                 onClick={() => setLookMenuOpen((v) => !v)}
-                className="pressable inline-flex items-center gap-2 px-3 py-2 rounded-full text-[12px] font-bold border cursor-pointer"
+                className="pressable inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-full text-[12px] font-bold border cursor-pointer"
                 style={{
                   backgroundColor: 'var(--bg-card)',
                   borderColor: 'var(--border-hairline)',
@@ -363,20 +608,8 @@ export function App() {
                 }}
               >
                 <Palette size={13} strokeWidth={2} />
-                <span>{currentLook.label}</span>
-                <span className="inline-flex items-center -space-x-1">
-                  {currentLook.swatches.map((hex, i) => (
-                    <span
-                      key={i}
-                      className="w-2.5 h-2.5 rounded-full border"
-                      style={{
-                        backgroundColor: hex,
-                        borderColor: 'var(--bg-card)',
-                      }}
-                    />
-                  ))}
-                </span>
-                <ChevronDown size={13} strokeWidth={2} />
+                <span className="hidden sm:inline">{currentLook.label}</span>
+                <ChevronDown size={12} strokeWidth={2} />
               </button>
 
               {lookMenuOpen && (
@@ -391,18 +624,31 @@ export function App() {
                   }}
                 >
                   <div className="flex items-center justify-between px-1 mb-2.5">
-                    <span className="text-[12px] font-bold">Choose a look (8)</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setState((s) => ({ ...s, look: getRandomOtherLook(s.look) }));
-                      }}
-                      className="pressable inline-flex items-center gap-1 text-[11.5px] font-bold cursor-pointer"
-                      style={{ color: 'var(--ink-secondary)' }}
-                    >
-                      <Shuffle size={11} strokeWidth={2.25} />
-                      Shuffle
-                    </button>
+                    <span className="text-[12px] font-bold">Themes (8)</span>
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={handleRefresh}
+                        className="pressable inline-flex items-center gap-1 text-[11.5px] font-bold cursor-pointer"
+                        style={{ color: 'var(--ink-secondary)' }}
+                      >
+                        <RefreshCw
+                          size={11}
+                          strokeWidth={2.25}
+                          className={isRefreshing ? 'animate-spin' : ''}
+                        />
+                        Refresh
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleShuffleLook}
+                        className="pressable inline-flex items-center gap-1 text-[11.5px] font-bold cursor-pointer"
+                        style={{ color: 'var(--ink-secondary)' }}
+                      >
+                        <Shuffle size={11} strokeWidth={2.25} />
+                        Shuffle
+                      </button>
+                    </div>
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
                     {LOOK_CATALOG.map((look) => {
@@ -414,11 +660,7 @@ export function App() {
                           role="menuitemradio"
                           aria-checked={active}
                           onClick={() => {
-                            setState((s) => ({
-                              ...s,
-                              look: look.id as LookTheme,
-                              darkMode: look.isDark ? true : false,
-                            }));
+                            handleSelectLook(look.id as LookTheme);
                             setLookMenuOpen(false);
                           }}
                           className="pressable flex items-start justify-between gap-2 p-2.5 rounded-[12px] border text-left cursor-pointer"
@@ -460,70 +702,15 @@ export function App() {
                 </div>
               )}
             </div>
-
-            <button
-              type="button"
-              onClick={handleToggleDarkMode}
-              aria-pressed={isDarkActive}
-              title={isDarkActive ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              aria-label={isDarkActive ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="pressable inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-[12px] font-bold border cursor-pointer"
-              style={{
-                backgroundColor: 'var(--bg-card)',
-                borderColor: 'var(--border-hairline)',
-                color: 'var(--ink-primary)',
-              }}
-            >
-              {isDarkActive ? <Sun size={14} strokeWidth={2} /> : <Moon size={14} strokeWidth={2} />}
-              <span>{isDarkActive ? 'Light' : 'Dark'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() =>
-                setState((s) => {
-                  const nextLook = getRandomOtherLook(s.look);
-                  return { ...s, look: nextLook, darkMode: getLookMeta(nextLook).isDark };
-                })
-              }
-              title="Shuffle to a different look"
-              aria-label="Shuffle dashboard look"
-              className="pressable p-2 rounded-full border cursor-pointer"
-              style={{
-                backgroundColor: 'var(--bg-card)',
-                borderColor: 'var(--border-hairline)',
-                color: 'var(--ink-primary)',
-              }}
-            >
-              <Shuffle size={14} strokeWidth={2} />
-            </button>
-
-            <button
-              type="button"
-              onClick={handleRefresh}
-              className="pressable inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-[12px] font-bold border cursor-pointer"
-              style={{
-                backgroundColor: 'var(--bg-card)',
-                borderColor: 'var(--border-hairline)',
-                color: 'var(--ink-primary)',
-              }}
-            >
-              <RefreshCw
-                size={13}
-                strokeWidth={2.25}
-                className={isRefreshing ? 'animate-spin' : ''}
-              />
-              Refresh
-            </button>
           </div>
         </header>
 
-        {/* HORIZONTAL PILL NAVIGATION */}
+        {/* DESKTOP PRIMARY 4-TAB SEGMENTED NAVIGATION */}
         <nav
-          aria-label="Dashboard areas"
-          className="flex items-center gap-2 overflow-x-auto pb-2 mb-6"
+          aria-label="Primary dashboard areas"
+          className="hidden md:inline-flex items-center gap-1 apple-segmented-nav mb-6"
         >
-          {TABS.map((tab) => {
+          {PRIMARY_TABS.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
@@ -532,12 +719,11 @@ export function App() {
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => setActiveTab(tab.id)}
-                className={`pressable shrink-0 inline-flex items-center gap-2 px-4 py-2 text-[13.5px] font-bold border cursor-pointer ${
-                  isNotebook ? 'rounded-[12px]' : 'rounded-full'
+                className={`pressable shrink-0 inline-flex items-center gap-2 px-4 py-1.5 text-[13.5px] font-semibold cursor-pointer ${
+                  isNotebook ? 'rounded-[10px]' : 'rounded-full'
                 }`}
                 style={{
-                  backgroundColor: active ? tab.colorVar : 'var(--bg-pill-inactive)',
-                  borderColor: active ? 'transparent' : 'var(--border-hairline)',
+                  backgroundColor: active ? tab.colorVar : 'transparent',
                   color: active ? 'var(--tab-active-ink)' : 'var(--ink-secondary)',
                   boxShadow: active ? 'var(--shadow-pill)' : 'none',
                 }}
@@ -561,23 +747,20 @@ export function App() {
               </div>
             }
           >
+            <div key={activeTab} className="tab-stage">
             {activeTab === 'home' && (
             <HomeView
               state={state}
               onNavigate={setActiveTab}
-              onToggleTask={(id) =>
-                setState((s) => ({
-                  ...s,
-                  tasks: s.tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t)),
-                }))
-              }
-              onAddLockInTask={(title) =>
+              onToggleTask={handleToggleTaskById}
+              onAddLockInTask={(title) => {
+                const safeTitle = title.slice(0, 140);
                 setState((s) => ({
                   ...s,
                   tasks: [
                     {
                       id: createUuid(),
-                      title: title.slice(0, 140),
+                      title: safeTitle,
                       dueDate: formatISODate(new Date()),
                       priority: 'high',
                       lockIn: true,
@@ -586,12 +769,45 @@ export function App() {
                     },
                     ...s.tasks,
                   ],
-                }))
-              }
+                }));
+                toast.success(`Task added: "${safeTitle}"`);
+              }}
               onDeleteTask={(id) =>
                 setState((s) => ({
                   ...s,
                   tasks: s.tasks.filter((t) => t.id !== id),
+                }))
+              }
+              onScheduleTask={(taskId: string) =>
+                setState((s) => {
+                  try {
+                    const { events: nextEvents } = scheduleTaskIntoNextFreeWindow(
+                      s.tasks,
+                      s.events,
+                      taskId
+                    );
+                    return { ...s, events: nextEvents };
+                  } catch {
+                    return s;
+                  }
+                })
+              }
+              onQuickBlockSlot={(date: string, startTime: string, endTime: string) =>
+                setState((s) => ({
+                  ...s,
+                  events: [
+                    ...s.events,
+                    {
+                      id: createUuid(),
+                      title: 'Protected Study Block',
+                      date,
+                      startTime,
+                      endTime,
+                      category: 'study',
+                      source: 'manual',
+                      location: 'Library / Desk',
+                    },
+                  ],
                 }))
               }
               onCycleQuote={() =>
@@ -721,12 +937,8 @@ export function App() {
           {activeTab === 'tasks' && (
             <TasksView
               state={state}
-              onToggleTask={(id) =>
-                setState((s) => ({
-                  ...s,
-                  tasks: s.tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t)),
-                }))
-              }
+              focusAddInputSignal={focusTaskInputSignal}
+              onToggleTask={handleToggleTaskById}
               onToggleLockIn={(id) =>
                 setState((s) => ({
                   ...s,
@@ -741,11 +953,26 @@ export function App() {
                   tasks: s.tasks.filter((t) => t.id !== id),
                 }))
               }
-              onAddTask={(task: Omit<TaskItem, 'id'>) =>
+              onAddTask={(task: Omit<TaskItem, 'id'>) => {
                 setState((s) => ({
                   ...s,
                   tasks: [{ ...task, id: createUuid() }, ...s.tasks],
-                }))
+                }));
+                toast.success(`Task added: "${task.title}"`);
+              }}
+              onScheduleTask={(taskId: string) =>
+                setState((s) => {
+                  try {
+                    const { events: nextEvents } = scheduleTaskIntoNextFreeWindow(
+                      s.tasks,
+                      s.events,
+                      taskId
+                    );
+                    return { ...s, events: nextEvents };
+                  } catch {
+                    return s;
+                  }
+                })
               }
             />
           )}
@@ -813,6 +1040,7 @@ export function App() {
                   },
                 });
               }}
+              onExportBackup={handleExportBackup}
               onImportCourses={(incomingCourses: Course[]) => {
                 if (incomingCourses.length === 0) return;
                 setState((s) => {
@@ -850,11 +1078,17 @@ export function App() {
                       id: createUuid(),
                     });
                   }
-                  return { ...s, events: [...kept, ...added] };
+                  const nextEvents = [...kept, ...added];
+                  if (replaceSource === 'canvas') {
+                    const { tasks: nextTasks } = mirrorDeadlinesToTasks(s.tasks, nextEvents);
+                    return { ...s, events: nextEvents, tasks: nextTasks };
+                  }
+                  return { ...s, events: nextEvents };
                 });
               }}
             />
           )}
+            </div>
           </Suspense>
         </main>
 
@@ -875,6 +1109,75 @@ export function App() {
           </button>
         </footer>
       </div>
+
+      {/* MOBILE STICKY BOTTOM TAB BAR (<768px) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="mobile-bottom-nav md:hidden fixed bottom-0 inset-x-0 z-40 px-2 pt-1.5"
+      >
+        <div className="grid grid-cols-4 gap-1 max-w-[480px] mx-auto">
+          {PRIMARY_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                aria-current={active ? 'page' : undefined}
+                onClick={() => setActiveTab(tab.id)}
+                className="pressable flex flex-col items-center justify-center gap-0.5 min-h-[46px] rounded-[12px] cursor-pointer"
+                style={{
+                  backgroundColor: active ? tab.colorVar : 'transparent',
+                  color: active ? 'var(--tab-active-ink)' : 'var(--ink-secondary)',
+                }}
+              >
+                <Icon size={17} strokeWidth={active ? 2.25 : 1.9} />
+                <span className="text-[11px] font-bold leading-none">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+      {paletteOpen && (
+        <Suspense fallback={null}>
+          <CommandPalette
+            open={paletteOpen}
+            onClose={() => closePalette(true)}
+            isDarkActive={isDarkActive}
+            currentLook={state.look}
+            onNavigate={(tab) => {
+              priorFocusRef.current = null;
+              setActiveTab(tab);
+            }}
+            onToggleDarkMode={handleToggleDarkMode}
+            onSelectLook={handleSelectLook}
+            onShuffleLook={handleShuffleLook}
+            onAddTask={() => {
+              priorFocusRef.current = null;
+              handleAddTaskShortcut();
+            }}
+            onExportBackup={handleExportBackup}
+          />
+        </Suspense>
+      )}
+
+      <Toaster
+        theme={isDarkActive ? 'dark' : 'light'}
+        position="bottom-right"
+        visibleToasts={2}
+        mobileOffset={{ bottom: 88 }}
+        toastOptions={{
+          style: {
+            background: 'var(--material-surface, var(--bg-card))',
+            backdropFilter: 'blur(20px) saturate(180%)',
+            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+            color: 'var(--ink-primary)',
+            border: '1px solid var(--border-strong)',
+            boxShadow: 'var(--shadow-card)',
+            borderRadius: '14px',
+          },
+        }}
+      />
     </div>
   );
 }

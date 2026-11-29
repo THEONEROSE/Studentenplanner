@@ -98,6 +98,7 @@ export interface TaskItem {
   title: string;
   subtitle?: string;
   courseId?: string;
+  externalId?: string;
   /** ISO date string YYYY-MM-DD */
   dueDate: string;
   priority: 'high' | 'medium' | 'low';
