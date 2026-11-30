@@ -2,6 +2,7 @@ import { defineConfig, Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { handleHardenedIcsProxy } from './scripts/ics-proxy.mjs';
+import { seoPlugin } from './scripts/seo-plugin.mjs';
 
 function dashboardSyncMiddleware(): Plugin {
   return {
@@ -15,7 +16,7 @@ function dashboardSyncMiddleware(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), dashboardSyncMiddleware()],
+  plugins: [react(), tailwindcss(), dashboardSyncMiddleware(), seoPlugin()],
   server: {
     port: 5173,
     host: '127.0.0.1', // Localhost-only binding for security on shared networks

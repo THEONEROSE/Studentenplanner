@@ -66,3 +66,13 @@ Read this file before adding features, editing modules, or shipping changes in S
 - **Prevention**: Use `globalThis.crypto.randomUUID()` and lazy dynamic `import(/* @vite-ignore */ 'node:...')` inside `typeof process !== 'undefined'` guards in any module imported by both Node and Vite.
 
 
+
+### 12. Lighthouse SEO: `robots.txt` served as HTML (soft 200)
+- **Symptom**: Lighthouse SEO scored 91 with "robots.txt is not valid — 28 errors found".
+- **Root cause**: No `robots.txt` existed, so the SPA fallback in `server.mjs` (and Cloudflare Pages) returned `index.html` with status 200 for `/robots.txt`.
+- **Prevention**: `robots.txt` and `sitemap.xml` are emitted at build time by `scripts/seo-plugin.mjs` with the absolute URL from `SITE_URL` (default `https://studentplanner.pages.dev`). Set `SITE_URL` in the Cloudflare Pages env vars when the domain changes. Run `npm run lighthouse` before shipping UI changes; CI asserts SEO, accessibility and best practices ≥ 0.95 and performance ≥ 0.9.
+
+### 13. `--ink-muted` failed WCAG AA contrast on tinted cards
+- **Symptom**: Lighthouse accessibility flagged 10.5px muted labels at 4.43:1 on `#e6f1fc` cards.
+- **Root cause**: Default theme `--ink-muted: #6e6e73` sits just under 4.5:1 on light-blue tinted surfaces.
+- **Prevention**: Default theme now uses `#636366`. When adding a theme or tint, check muted text against the tinted backgrounds, not only the page background. Lighthouse only audits the default theme, so other themes need a manual check.

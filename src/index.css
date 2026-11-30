@@ -25,7 +25,7 @@
 
   --ink-primary: #1d1d1f;
   --ink-secondary: #424245;
-  --ink-muted: #6e6e73;
+  --ink-muted: #636366; /* darkened from #6e6e73 for WCAG AA 4.5:1 on tinted cards */
 
   /* Semantic Apple system tints */
   --tint-rose-bg: rgba(255, 59, 48, 0.1);
