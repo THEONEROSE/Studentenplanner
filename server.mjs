@@ -80,6 +80,15 @@ export function createAppServer(distDir = DIST_DIR) {
       return;
     }
 
+    // Backslashes are path separators on Windows but not on POSIX, so `..\` would escape dist on
+    // one platform and silently hit the SPA fallback on the other. NUL bytes are never legitimate.
+    // Reject both outright so traversal attempts get a consistent 403 everywhere.
+    if (relPath.includes('\\') || relPath.includes('\0')) {
+      res.statusCode = 403;
+      res.end('Forbidden');
+      return;
+    }
+
     // Safe static file resolution (blocks path traversal including prefix collisions like dist-secret/)
     let filePath = path.resolve(resolvedDist, `.${relPath}`);
     if (filePath !== resolvedDist && !filePath.startsWith(resolvedDist + path.sep)) {
