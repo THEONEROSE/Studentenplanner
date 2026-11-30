@@ -597,13 +597,34 @@ body {
   padding: 4px;
 }
 
+/* Interaction feedback: hover tints + lifts slightly, press darkens a little more and sinks.
+   Uses an inset shadow overlay so it works on top of inline background colors in every theme. */
+:root {
+  --press-tint: rgba(0, 0, 0, 0.045);
+  --press-tint-strong: rgba(0, 0, 0, 0.1);
+  --lift-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.14);
+}
+[data-mode='dark'] {
+  --press-tint: rgba(255, 255, 255, 0.07);
+  --press-tint-strong: rgba(255, 255, 255, 0.14);
+  --lift-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.5);
+}
+
 .pressable {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
-  transition: transform 140ms var(--ease-out), box-shadow 180ms var(--ease-out), background-color 160ms var(--ease-out), color 160ms var(--ease-out), border-color 160ms var(--ease-out), opacity 160ms var(--ease-out);
+  transition: transform 160ms var(--ease-out), box-shadow 200ms var(--ease-out), background-color 180ms var(--ease-out), color 180ms var(--ease-out), border-color 180ms var(--ease-out), opacity 180ms var(--ease-out);
 }
 .pressable:active {
   transform: translateY(0.5px) scale(0.97);
+  box-shadow: inset 0 0 0 999px var(--press-tint-strong) !important;
+  transition-duration: 60ms;
+}
+
+/* Text-only buttons: fade instead of a tinted box */
+.pressable-link:active {
+  box-shadow: none !important;
+  opacity: 0.55;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -613,11 +634,116 @@ body {
   }
   .pressable:hover {
     transform: translateY(-1.5px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08), inset 0 1px 0 var(--bevel-top, rgba(255, 255, 255, 0.16));
+    box-shadow: var(--lift-shadow), inset 0 0 0 999px var(--press-tint) !important;
   }
   .pressable:active {
-    transform: translateY(0.5px) scale(0.975);
+    transform: translateY(0.5px) scale(0.97);
+    box-shadow: inset 0 0 0 999px var(--press-tint-strong) !important;
   }
+  .pressable-link:hover {
+    transform: none;
+    box-shadow: none !important;
+    opacity: 0.72;
+  }
+  .pressable-link:active {
+    box-shadow: none !important;
+    opacity: 0.55;
+  }
+  /* Header controls: neighbours fade back slightly while one is hovered */
+  .header-controls:hover .header-control:not(:hover) {
+    opacity: 0.72;
+  }
+  .header-control:hover .settings-cog {
+    transform: rotate(45deg);
+  }
+}
+
+.settings-cog {
+  transition: transform 320ms var(--ease-out);
+}
+.settings-cog[data-open='true'] {
+  transform: rotate(90deg);
+}
+
+/* Header: staggered fade-in on load */
+@keyframes revealIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.reveal {
+  /* 'backwards' (not 'both') so no transform lingers after the fade and traps popover z-index */
+  animation: revealIn 420ms var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+/* Popover menus: fade + scale in, fade + scale out */
+@keyframes menuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes menuOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+.menu-pop {
+  transform-origin: top right;
+}
+.menu-pop[data-state='open'] {
+  animation: menuIn 200ms var(--ease-out) both;
+}
+.menu-pop[data-state='closed'] {
+  animation: menuOut 160ms var(--ease-in-out) both;
+  pointer-events: none;
+}
+.menu-pop[data-state='open'] .menu-item-in {
+  animation: revealIn 260ms var(--ease-out) backwards;
+  animation-delay: calc(60ms + var(--i, 0) * 35ms);
+}
+
+/* Toggle switch */
+.switch-track {
+  position: relative;
+  display: inline-block;
+  width: 38px;
+  height: 22px;
+  border-radius: 9999px;
+  background-color: var(--bg-pill-inactive, rgba(118, 118, 128, 0.2));
+  transition: background-color 200ms var(--ease-out);
+}
+.switch-track[data-on='true'] {
+  background-color: #34c759;
+}
+.switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 220ms var(--ease-out);
+}
+.switch-track[data-on='true'] .switch-thumb {
+  transform: translateX(16px);
 }
 
 @keyframes tabEnter {
@@ -662,7 +788,8 @@ body {
 }
 
 .mobile-bottom-nav {
-  background-color: color-mix(in srgb, var(--bg-card) 96%, transparent);
+  /* Opaque: translucent bars let card text show through on phones without backdrop-filter */
+  background-color: var(--bg-card);
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   border-top: 1px solid var(--border-hairline);
@@ -758,6 +885,21 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
   }
 }
+
+/* In-app 'Reduce motion' setting mirrors the OS preference */
+[data-motion='reduce'] *,
+[data-motion='reduce'] *::before,
+[data-motion='reduce'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  transition-duration: 0.01ms !important;
+}
+[data-motion='reduce'] .pressable:hover,
+[data-motion='reduce'] .pressable:active {
+  transform: none !important;
+}
+

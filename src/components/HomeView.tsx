@@ -282,7 +282,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onNavigate('agenda')}
-                      className="pressable text-[11.5px] font-bold underline cursor-pointer"
+                      className="pressable pressable-link text-[11.5px] font-bold underline cursor-pointer"
                       style={{ color: 'var(--tint-rose-ink)' }}
                     >
                       Fix in Agenda
@@ -444,7 +444,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </p>
             </div>
             <div
-              className="flex items-center gap-2 text-[12.5px] font-semibold px-3 py-1 rounded-full tabular-nums"
+              className="shrink-0 whitespace-nowrap flex items-center gap-2 text-[12.5px] font-semibold px-3 py-1 rounded-full tabular-nums"
               style={{
                 backgroundColor: 'var(--bg-subtle)',
                 color: 'var(--ink-secondary)',
@@ -766,7 +766,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('agenda')}
-              className="pressable text-[12px] font-semibold cursor-pointer"
+              className="pressable pressable-link text-[12px] font-semibold cursor-pointer"
               style={{ color: 'var(--ink-secondary)' }}
             >
               Full agenda →

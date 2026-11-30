@@ -76,3 +76,8 @@ Read this file before adding features, editing modules, or shipping changes in S
 - **Symptom**: Lighthouse accessibility flagged 10.5px muted labels at 4.43:1 on `#e6f1fc` cards.
 - **Root cause**: Default theme `--ink-muted: #6e6e73` sits just under 4.5:1 on light-blue tinted surfaces.
 - **Prevention**: Default theme now uses `#636366`. When adding a theme or tint, check muted text against the tinted backgrounds, not only the page background. Lighthouse only audits the default theme, so other themes need a manual check.
+
+### 14. Header popover rendered underneath page cards
+- **Symptom**: The Settings popover (`z-50`) drew behind the Home cards on desktop and mobile.
+- **Root cause**: The header's fade-in animation used `animation-fill-mode: both`, leaving a `transform` on the controls wrapper. That creates a stacking context, so the popover's `z-50` only applied inside it and later siblings (`main`) painted on top.
+- **Prevention**: Entrance animations use `backwards` fill so no transform lingers, and `<header>` is `relative z-30`. Popovers use an opaque `var(--bg-card)` background: translucent panels and bars let card text bleed through wherever `backdrop-filter` isn't applied.
