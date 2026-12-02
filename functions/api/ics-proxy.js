@@ -70,10 +70,18 @@ export async function onRequestGet(context) {
   try {
     const upstream = await fetch(parsedTarget.toString(), {
       headers: { Accept: 'text/calendar, text/plain;q=0.9' },
-      redirect: 'error',
+      // Workers reject redirect: 'error' ("does not make sense at the edge") and throw on every
+      // call, so use 'manual' and refuse 3xx ourselves: following one could leave the allowlist.
+      redirect: 'manual',
       signal: controller.signal,
     });
 
+    if (upstream.status >= 300 && upstream.status < 400) {
+      return jsonError(
+        502,
+        'Calendar feed redirected to another address. Paste the final calendar link instead.'
+      );
+    }
     if (!upstream.ok) {
       return jsonError(upstream.status, `Calendar feed returned HTTP ${upstream.status}.`);
     }
