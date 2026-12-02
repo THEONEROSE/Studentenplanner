@@ -11,9 +11,9 @@ export interface LookMeta {
 export const LOOK_CATALOG: LookMeta[] = [
   {
     id: 'natural',
-    label: 'Natural',
-    tagline: 'Warm paper & pastels',
-    swatches: ['#faf7f0', '#f4b78a', '#24262b'],
+    label: 'iOS 27',
+    tagline: 'Apple system light & dark',
+    swatches: ['#f2f2f7', '#0071e3', '#000000'],
     isDark: false,
   },
   {

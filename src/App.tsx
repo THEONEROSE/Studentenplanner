@@ -329,7 +329,7 @@ export function App() {
   const handleToggleDarkMode = () => {
     setState((s) => {
       const meta = getLookMeta(s.look);
-      // If currently on an inherently dark look (Noir/Editorial/Arcade), switch to Natural light
+      // If currently on an inherently dark look (Noir/Editorial/Arcade), switch to the iOS 27 light theme
       if (meta.isDark) {
         return { ...s, look: 'natural', darkMode: false };
       }

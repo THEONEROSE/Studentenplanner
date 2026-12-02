@@ -8,23 +8,25 @@
   --font-hand: 'Caveat', cursive;
   --font-mono: 'SF Mono', ui-monospace, Menlo, Monaco, Consolas, monospace;
 
-  /* 1. Natural (Apple Light) — crisp #f5f5f7 canvas, pure white elevated cards, Apple Blue accent */
-  --bg-canvas: #f5f5f7;
+  /* 1. iOS 27 (default) — iOS system grouped backgrounds, Liquid Glass controls, system blue.
+     Values are Apple's published iOS system colours; muted text and the filled-button blue are
+     slightly darker than Apple's (#8a8a8e / #007aff) so small text passes WCAG AA 4.5:1. */
+  --bg-canvas: #f2f2f7;
   --bg-card: #ffffff;
   --bg-subtle: #f2f2f7;
-  --bg-pill-inactive: rgba(118, 118, 128, 0.1);
-  --border-hairline: rgba(0, 0, 0, 0.06);
-  --border-strong: rgba(0, 0, 0, 0.12);
+  --bg-pill-inactive: rgba(118, 118, 128, 0.12);
+  --border-hairline: rgba(60, 60, 67, 0.1);
+  --border-strong: rgba(60, 60, 67, 0.2);
   --shadow-card: 0 1px 1px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.05), 0 14px 32px -8px rgba(0, 0, 0, 0.06);
   --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, 0.05), 0 10px 24px -4px rgba(0, 0, 0, 0.08), 0 20px 40px -12px rgba(0, 0, 0, 0.08);
-  --shadow-pill: 0 1px 2px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 113, 227, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --shadow-pill: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
   --bevel-top: rgba(255, 255, 255, 0.85);
   --bevel-bottom: rgba(0, 0, 0, 0.04);
   --material-surface: rgba(255, 255, 255, 0.78);
   --material-specular: rgba(255, 255, 255, 0.7);
 
-  --ink-primary: #1d1d1f;
-  --ink-secondary: #424245;
+  --ink-primary: #000000;
+  --ink-secondary: #3c3c43;
   --ink-muted: #636366; /* darkened from #6e6e73 for WCAG AA 4.5:1 on tinted cards */
 
   /* Semantic Apple system tints */
@@ -59,14 +61,20 @@
   --banner-muted: #0071e3;
 
   /* Active tab accents */
-  --tab-home: #1d1d1f;
-  --tab-agenda: #0071e3;
-  --tab-study: #5856d6;
-  --tab-courses: #248a3d;
-  --tab-tasks: #ff6b00;
-  --tab-ai: #1d1d1f;
-  --tab-sync: #0071e3;
-  --tab-active-ink: #ffffff;
+  /* iOS segmented control: white thumb, black label. Utility buttons: blue-tinted glass when active. */
+  --tab-home: #ffffff;
+  --tab-agenda: #ffffff;
+  --tab-study: #ffffff;
+  --tab-courses: rgba(0, 113, 227, 0.14);
+  --tab-tasks: #ffffff;
+  --tab-ai: rgba(0, 113, 227, 0.14);
+  --tab-sync: rgba(0, 113, 227, 0.14);
+  --tab-active-ink: #000000;
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-edge: rgba(255, 255, 255, 0.9);
+  --glass-shadow: 0 1px 1px rgba(0, 0, 0, 0.03), 0 6px 18px -6px rgba(0, 0, 0, 0.12);
+  --tabbar-active-bg: rgba(118, 118, 128, 0.14);
+  --tabbar-active-ink: #0062c4; /* systemBlue darkened: 4.5:1+ on the grey selected-tab bubble */
 
   --accent-primary: #0071e3;
   --accent-primary-ink: #ffffff;
@@ -487,6 +495,34 @@
   --focus-ring: #0a84ff;
 }
 
+/* iOS 27 dark (default theme only). Selector repeats attributes to match the shared dark
+   overlay's specificity (0,4,0); it comes later in the file, so it wins. */
+[data-mode='dark'][data-look='natural'][data-mode][data-look] {
+  --bg-canvas: #000000;
+  --bg-card: #1c1c1e;
+  --bg-subtle: #2c2c2e;
+  --bg-pill-inactive: rgba(118, 118, 128, 0.24);
+  --border-hairline: rgba(84, 84, 88, 0.36);
+  --border-strong: rgba(84, 84, 88, 0.65);
+  --ink-primary: #ffffff;
+  --ink-secondary: #c7c7cc;
+  --ink-muted: #8e8e93;
+  --shadow-pill: 0 3px 8px rgba(0, 0, 0, 0.4), 0 3px 1px rgba(0, 0, 0, 0.1);
+  --tab-home: #636366;
+  --tab-agenda: #636366;
+  --tab-study: #636366;
+  --tab-tasks: #636366;
+  --tab-courses: rgba(10, 132, 255, 0.26);
+  --tab-ai: rgba(10, 132, 255, 0.26);
+  --tab-sync: rgba(10, 132, 255, 0.26);
+  --tab-active-ink: #ffffff;
+  --glass-bg: rgba(44, 44, 46, 0.66);
+  --glass-edge: rgba(255, 255, 255, 0.14);
+  --glass-shadow: 0 1px 1px rgba(0, 0, 0, 0.3), 0 8px 22px -8px rgba(0, 0, 0, 0.7);
+  --tabbar-active-bg: rgba(255, 255, 255, 0.12);
+  --tabbar-active-ink: #0a84ff;
+}
+
 [data-mode='dark'][data-look='notebook'] body,
 [data-mode='dark'][data-look='notebook'] .notebook-canvas {
   background-image: radial-gradient(rgba(244, 239, 228, 0.12) 1px, transparent 1px);
@@ -590,7 +626,6 @@ body {
 .apple-segmented-nav {
   background-color: var(--material-surface, var(--bg-card));
   backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
   border: 1px solid var(--border-hairline);
   box-shadow: inset 0 1px 0 var(--bevel-top, rgba(255, 255, 255, 0.2)), inset 0 -1px 0 var(--bevel-bottom, transparent), var(--shadow-card);
   border-radius: 9999px;
@@ -791,7 +826,6 @@ body {
   /* Opaque: translucent bars let card text show through on phones without backdrop-filter */
   background-color: var(--bg-card);
   backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
   border-top: 1px solid var(--border-hairline);
   box-shadow: inset 0 0.5px 0 var(--material-specular, transparent);
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
@@ -801,13 +835,11 @@ body {
 .cmdk-backdrop {
   background-color: rgba(0, 0, 0, 0.36);
   backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
 
 .cmdk-panel {
   background-color: var(--material-surface, var(--bg-card));
   backdrop-filter: blur(28px) saturate(190%);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
   border-color: var(--border-strong);
   color: var(--ink-primary);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.24), inset 0 0.5px 0 var(--material-specular, transparent);
@@ -864,7 +896,6 @@ body {
   .cmdk-panel {
     background-color: var(--bg-card);
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 }
 
@@ -901,5 +932,52 @@ body {
 [data-motion='reduce'] .pressable:hover,
 [data-motion='reduce'] .pressable:active {
   transform: none !important;
+}
+
+/* ---------- iOS 27 component styling (default theme only) ---------- */
+
+/* Cards: larger continuous-feeling corners, flatter iOS grouped look */
+[data-look='natural'] .surface-card {
+  border-radius: 26px;
+}
+
+/* Header buttons: Liquid Glass capsules */
+[data-look='natural'] .header-control:not([aria-current='page']) {
+  background-color: var(--glass-bg) !important;
+  border-color: var(--glass-edge) !important;
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-shadow);
+}
+
+/* Desktop tabs: iOS segmented control (grey track, white sliding thumb) */
+[data-look='natural'] .apple-segmented-nav {
+  background-color: var(--bg-pill-inactive);
+  backdrop-filter: none;
+  border: 0;
+  box-shadow: none;
+  padding: 3px;
+}
+[data-look='natural'] .apple-segmented-nav button {
+  transition: background-color 220ms var(--ease-out), box-shadow 220ms var(--ease-out), color 220ms var(--ease-out), transform 160ms var(--ease-out);
+}
+
+/* Phone: floating Liquid Glass tab bar */
+[data-look='natural'] .mobile-bottom-nav {
+  left: 12px;
+  right: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  padding: 5px;
+  border-radius: 9999px;
+  border: 1px solid var(--glass-edge);
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 1px 0 var(--glass-edge), 0 10px 30px -8px rgba(0, 0, 0, 0.25);
+}
+[data-look='natural'] .mobile-bottom-nav button {
+  border-radius: 9999px;
+}
+[data-look='natural'] .mobile-bottom-nav button[aria-current='page'] {
+  background-color: var(--tabbar-active-bg) !important;
+  color: var(--tabbar-active-ink) !important;
 }
 

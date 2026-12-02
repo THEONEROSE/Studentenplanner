@@ -86,3 +86,8 @@ Read this file before adding features, editing modules, or shipping changes in S
 - **Symptom**: Performance dropped from 100 to ~90; LCP went from 1.4 s to 3.6 s while FCP stayed at 1.4 s.
 - **Root cause**: The greeting `<h1>` is the LCP element. Wrapping it in `.reveal` (starts at `opacity: 0`) made Chrome record LCP only after the fade finished.
 - **Prevention**: Never fade in the LCP element (the greeting). Entrance fades are fine on the header controls and tab nav. Run `npm run lighthouse` after adding any entrance animation.
+
+### 16. `backdrop-filter` stripped from the production CSS (blur never worked in Chrome/Firefox)
+- **Symptom**: Glass/blur surfaces (bottom bar, segmented nav, command palette) rendered as flat translucent fills in Chrome; card text showed through crisply. Computed `backdrop-filter` was `none`.
+- **Root cause**: Tailwind v4's Lightning CSS pass drops the unprefixed `backdrop-filter` when the source also declares `-webkit-backdrop-filter`, leaving only the WebKit-prefixed one, which Chrome and Firefox ignore. It also evaluates `@supports not (backdrop-filter …)` at build time and inlined that fallback as an unconditional rule.
+- **Prevention**: In `src/index.css` write only the unprefixed `backdrop-filter`; the build adds the `-webkit-` prefix itself. Don't use `@supports` for backdrop-filter fallbacks; keep glass backgrounds opaque enough (≥ 0.7 alpha) to stay readable without blur. Check `dist/assets/*.css` contains both properties after a build.
