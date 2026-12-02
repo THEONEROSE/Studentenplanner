@@ -16,6 +16,10 @@ function dashboardSyncMiddleware(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), dashboardSyncMiddleware()],
+  build: {
+    // Never inline fonts as data: URIs; the CSP (font-src 'self' https://fonts.gstatic.com) blocks them.
+    assetsInlineLimit: (filePath) => (/\.(woff2?|ttf|otf)$/i.test(filePath) ? false : undefined),
+  },
   server: {
     port: 5173,
     host: '127.0.0.1', // Localhost-only binding for security on shared networks
