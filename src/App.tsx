@@ -443,7 +443,8 @@ export function App() {
       <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 pt-7 sm:pt-9">
         {/* TOP HEADER */}
         <header className="relative z-30 flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5">
-          <div className="reveal" style={{ '--i': 0 } as React.CSSProperties}>
+          {/* Greeting renders instantly (no fade): it is the LCP element, and an opacity-0 start delays LCP */}
+          <div>
             <p
               className="text-[12.5px] font-semibold"
               style={{ color: 'var(--ink-muted)' }}

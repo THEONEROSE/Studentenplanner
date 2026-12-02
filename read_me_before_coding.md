@@ -81,3 +81,8 @@ Read this file before adding features, editing modules, or shipping changes in S
 - **Symptom**: The Settings popover (`z-50`) drew behind the Home cards on desktop and mobile.
 - **Root cause**: The header's fade-in animation used `animation-fill-mode: both`, leaving a `transform` on the controls wrapper. That creates a stacking context, so the popover's `z-50` only applied inside it and later siblings (`main`) painted on top.
 - **Prevention**: Entrance animations use `backwards` fill so no transform lingers, and `<header>` is `relative z-30`. Popovers use an opaque `var(--bg-card)` background: translucent panels and bars let card text bleed through wherever `backdrop-filter` isn't applied.
+
+### 15. Header fade-in cost 10 Lighthouse performance points
+- **Symptom**: Performance dropped from 100 to ~90; LCP went from 1.4 s to 3.6 s while FCP stayed at 1.4 s.
+- **Root cause**: The greeting `<h1>` is the LCP element. Wrapping it in `.reveal` (starts at `opacity: 0`) made Chrome record LCP only after the fade finished.
+- **Prevention**: Never fade in the LCP element (the greeting). Entrance fades are fine on the header controls and tab nav. Run `npm run lighthouse` after adding any entrance animation.
