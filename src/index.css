@@ -19,7 +19,7 @@
   --border-strong: rgba(60, 60, 67, 0.2);
   --shadow-card: 0 1px 1px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.05), 0 14px 32px -8px rgba(0, 0, 0, 0.06);
   --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, 0.05), 0 10px 24px -4px rgba(0, 0, 0, 0.08), 0 20px 40px -12px rgba(0, 0, 0, 0.08);
-  --shadow-pill: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
+  --shadow-pill: 0 2px 20px rgba(0, 0, 0, 0.06); /* iOS 27 kit: segmented selected thumb */
   --bevel-top: rgba(255, 255, 255, 0.85);
   --bevel-bottom: rgba(0, 0, 0, 0.04);
   --material-surface: rgba(255, 255, 255, 0.78);
@@ -65,23 +65,25 @@
   --tab-home: #ffffff;
   --tab-agenda: #ffffff;
   --tab-study: #ffffff;
-  --tab-courses: rgba(0, 113, 227, 0.14);
+  --tab-courses: rgba(0, 136, 255, 0.14);
   --tab-tasks: #ffffff;
-  --tab-ai: rgba(0, 113, 227, 0.14);
-  --tab-sync: rgba(0, 113, 227, 0.14);
+  --tab-ai: rgba(0, 136, 255, 0.14);
+  --tab-sync: rgba(0, 136, 255, 0.14);
   --tab-active-ink: #000000;
   --glass-bg: rgba(255, 255, 255, 0.72);
   --glass-edge: rgba(255, 255, 255, 0.9);
   --glass-shadow: 0 1px 1px rgba(0, 0, 0, 0.03), 0 6px 18px -6px rgba(0, 0, 0, 0.12);
-  --tabbar-active-bg: rgba(118, 118, 128, 0.14);
-  --tabbar-active-ink: #0062c4; /* systemBlue darkened: 4.5:1+ on the grey selected-tab bubble */
+  --tabbar-active-bg: #ededed; /* iOS 27 kit: Fills - Vibrant/Tertiary */
+  --tabbar-active-ink: #0062c4; /* kit Accents/Blue #0088ff is 3.0:1 on #ededed; darkened for 4.5:1 text */
 
+  /* iOS 27 kit Accents/Blue is #0088ff. It is used for non-text UI (focus ring, tints, selection);
+     filled buttons with white labels keep #0071e3, since white on #0088ff is only 3.5:1. */
   --accent-primary: #0071e3;
   --accent-primary-ink: #ffffff;
 
-  --selection-bg: rgba(0, 113, 227, 0.18);
+  --selection-bg: rgba(0, 136, 255, 0.18);
   --selection-ink: #1d1d1f;
-  --focus-ring: #0071e3;
+  --focus-ring: #0088ff;
 }
 
 /* 2. Noir — Deep obsidian + brushed gold */
@@ -505,22 +507,24 @@
   --border-hairline: rgba(84, 84, 88, 0.36);
   --border-strong: rgba(84, 84, 88, 0.65);
   --ink-primary: #ffffff;
-  --ink-secondary: #c7c7cc;
+  --ink-secondary: #adadb4; /* kit Labels/Secondary #ebebf5 @70% on #1c1c1e */
   --ink-muted: #8e8e93;
   --shadow-pill: 0 3px 8px rgba(0, 0, 0, 0.4), 0 3px 1px rgba(0, 0, 0, 0.1);
-  --tab-home: #636366;
-  --tab-agenda: #636366;
-  --tab-study: #636366;
-  --tab-tasks: #636366;
-  --tab-courses: rgba(10, 132, 255, 0.26);
-  --tab-ai: rgba(10, 132, 255, 0.26);
-  --tab-sync: rgba(10, 132, 255, 0.26);
+  --tab-home: rgba(255, 255, 255, 0.27);
+  --tab-agenda: rgba(255, 255, 255, 0.27);
+  --tab-study: rgba(255, 255, 255, 0.27);
+  --tab-tasks: rgba(255, 255, 255, 0.27);
+  --tab-courses: rgba(0, 145, 255, 0.26);
+  --tab-ai: rgba(0, 145, 255, 0.26);
+  --tab-sync: rgba(0, 145, 255, 0.26);
   --tab-active-ink: #ffffff;
   --glass-bg: rgba(44, 44, 46, 0.66);
   --glass-edge: rgba(255, 255, 255, 0.14);
   --glass-shadow: 0 1px 1px rgba(0, 0, 0, 0.3), 0 8px 22px -8px rgba(0, 0, 0, 0.7);
-  --tabbar-active-bg: rgba(255, 255, 255, 0.12);
-  --tabbar-active-ink: #0a84ff;
+  --tabbar-active-bg: #121212; /* kit Fills - Vibrant/Tertiary (dark) */
+  --tabbar-active-ink: #0091ff; /* kit Accents/Blue (dark) */
+  --focus-ring: #0091ff;
+  --selection-bg: rgba(0, 145, 255, 0.3);
 }
 
 [data-mode='dark'][data-look='notebook'] body,
@@ -757,8 +761,8 @@ body {
 .switch-track {
   position: relative;
   display: inline-block;
-  width: 38px;
-  height: 22px;
+  width: 64px; /* iOS 27 kit Toggle - Switch: 64x28, 38x24 knob */
+  height: 28px;
   border-radius: 9999px;
   background-color: var(--bg-pill-inactive, rgba(118, 118, 128, 0.2));
   transition: background-color 200ms var(--ease-out);
@@ -770,15 +774,15 @@ body {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 18px;
-  height: 18px;
+  width: 38px;
+  height: 24px;
   border-radius: 9999px;
   background: #fff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   transition: transform 220ms var(--ease-out);
 }
 .switch-track[data-on='true'] .switch-thumb {
-  transform: translateX(16px);
+  transform: translateX(22px);
 }
 
 @keyframes tabEnter {
@@ -956,6 +960,9 @@ body {
   border: 0;
   box-shadow: none;
   padding: 3px;
+}
+[data-look='natural'] .apple-segmented-nav button:not([aria-current='page']) {
+  font-weight: 500; /* kit: unselected Medium, selected Semibold */
 }
 [data-look='natural'] .apple-segmented-nav button {
   transition: background-color 220ms var(--ease-out), box-shadow 220ms var(--ease-out), color 220ms var(--ease-out), transform 160ms var(--ease-out);

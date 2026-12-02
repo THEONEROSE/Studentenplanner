@@ -91,3 +91,8 @@ Read this file before adding features, editing modules, or shipping changes in S
 - **Symptom**: Glass/blur surfaces (bottom bar, segmented nav, command palette) rendered as flat translucent fills in Chrome; card text showed through crisply. Computed `backdrop-filter` was `none`.
 - **Root cause**: Tailwind v4's Lightning CSS pass drops the unprefixed `backdrop-filter` when the source also declares `-webkit-backdrop-filter`, leaving only the WebKit-prefixed one, which Chrome and Firefox ignore. It also evaluates `@supports not (backdrop-filter …)` at build time and inlined that fallback as an unconditional rule.
 - **Prevention**: In `src/index.css` write only the unprefixed `backdrop-filter`; the build adds the `-webkit-` prefix itself. Don't use `@supports` for backdrop-filter fallbacks; keep glass backgrounds opaque enough (≥ 0.7 alpha) to stay readable without blur. Check `dist/assets/*.css` contains both properties after a build.
+
+### 17. iOS 27 kit blue fails WCAG AA for text
+- **Symptom**: Matching the Apple iOS 27 Figma kit exactly would put `Accents/Blue` #0088ff behind white button labels (3.52:1) and on the selected tab-bar label over `Fills - Vibrant/Tertiary` #ededed (3.01:1). Both are below the 4.5:1 that small text needs.
+- **Root cause**: Apple's kit is tuned for SF Pro on device; its accent is not meant to carry small text.
+- **Prevention**: Use the kit blue (#0088ff light, #0091ff dark) only for non-text UI: focus ring, selection, utility tab tints. Keep #0071e3 for filled buttons and #0062c4 for the selected tab-bar label in light mode. Re-check contrast with Lighthouse after any token change.

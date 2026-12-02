@@ -13,7 +13,7 @@ export const LOOK_CATALOG: LookMeta[] = [
     id: 'natural',
     label: 'iOS 27',
     tagline: 'Apple system light & dark',
-    swatches: ['#f2f2f7', '#0071e3', '#000000'],
+    swatches: ['#f2f2f7', '#0088ff', '#000000'],
     isDark: false,
   },
   {
