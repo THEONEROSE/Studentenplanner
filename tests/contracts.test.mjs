@@ -128,3 +128,41 @@ test('API contract parity between local Node proxy and Cloudflare Pages Function
     });
   }
 });
+
+// Cloudflare Workers throw on fetch(..., { redirect: 'error' }) ("does not make sense at the edge"),
+// which made every live calendar sync fail with 502 (issue 22). Emulate that runtime rule here.
+test('Pages Function fetches upstream with a redirect mode the Workers runtime accepts', async (t) => {
+  const realFetch = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = realFetch;
+  });
+  const workersFetch = (responder) => async (_url, init = {}) => {
+    if (init.redirect && init.redirect !== 'follow' && init.redirect !== 'manual') {
+      throw new TypeError('Invalid redirect value, must be one of "follow" or "manual"');
+    }
+    return responder();
+  };
+  const call = () =>
+    cfOnRequestGet({
+      request: new Request(
+        'https://studentplanner.pages.dev/api/ics-proxy?url=' +
+          encodeURIComponent('https://mytimetable.uu.nl/ical?token=abc'),
+        { headers: { 'sec-fetch-site': 'same-origin' } }
+      ),
+      env: {},
+    });
+
+  globalThis.fetch = workersFetch(
+    () => new Response('BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n', { status: 200, headers: { 'content-type': 'text/calendar' } })
+  );
+  const ok = await call();
+  assert.equal(ok.status, 200, 'a normal feed must be proxied, not rejected by the runtime');
+  assert.match(await ok.text(), /BEGIN:VCALENDAR/);
+
+  globalThis.fetch = workersFetch(
+    () => new Response(null, { status: 301, headers: { location: 'https://evil.example.com/x.ics' } })
+  );
+  const redirected = await call();
+  assert.equal(redirected.status, 502, 'redirects are refused, never followed');
+  assert.match((await redirected.json()).error, /redirected/);
+});
