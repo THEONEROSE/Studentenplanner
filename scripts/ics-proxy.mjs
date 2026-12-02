@@ -264,7 +264,7 @@ export async function handleHardenedIcsProxy(req, res) {
     if (!isAllowedCalendarHost(unbracketed)) {
       sendJson(res, 403, {
         error:
-          'Calendar host is not in the approved education/calendar allowlist (PortaalvoorTalent/MyX, Eduarte, Outlook, Google Calendar, Canvas, etc.).',
+          'Calendar host is not in the approved education/calendar allowlist (PortaalvoorTalent/MyX, Eduarte, MyTimetable, Outlook, Google Calendar, Canvas, etc.).',
       });
       return;
     }

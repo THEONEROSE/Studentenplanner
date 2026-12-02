@@ -3,7 +3,7 @@ import { createUuid, safeJsonParse, sanitizeHttpsUrl } from '../state/index.mjs'
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const ALLOWED_CATEGORIES = new Set(['class', 'study', 'deadline', 'personal', 'work']);
-const ALLOWED_SOURCES = new Set(['manual', 'google', 'outlook', 'teams', 'portaal', 'canvas']);
+const ALLOWED_SOURCES = new Set(['manual', 'google', 'outlook', 'teams', 'portaal', 'canvas', 'mytimetable']);
 const MAX_EVENTS = 500;
 
 export function timeToMinutes(hhmm) {

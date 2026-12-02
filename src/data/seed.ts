@@ -64,6 +64,8 @@ export function createSeedState(): DashboardState {
       microsoftConnected: false,
       portaalIcsUrl: '',
       canvasIcsUrl: '',
+      mytimetableUniversity: '',
+      mytimetableIcsUrl: '',
     },
   };
 }

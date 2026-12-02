@@ -3,6 +3,7 @@ import { formatISODate } from '../data/seed';
 import { sanitizeHttpsUrl } from '../utils/security';
 import { parseJsonSafe } from '../utils/http';
 import { parseCanvasIcs } from '../modules/canvas/index.mjs';
+import { normalizeFeedUrl, parseMyTimetableIcs } from '../modules/mytimetable/index.mjs';
 
 declare global {
   interface Window {
@@ -172,6 +173,44 @@ export async function fetchAndParseCanvasIcs(icsUrl: string): Promise<{
   courses: Course[];
 }> {
   return parseCanvasIcsText(await fetchIcsRaw(icsUrl, 'Canvas'));
+}
+
+/** MyTimetable (Dutch universities): validates the personal link, then fetches it via the ICS proxy. */
+export async function fetchAndParseMyTimetable(
+  rawUrl: string,
+  universityId?: string
+): Promise<{
+  events: Omit<AgendaEvent, 'id'>[];
+  feedUrl: string;
+  universityId: string;
+  universityName: string;
+  skippedOutsideWindow: number;
+}> {
+  const { url, university } = normalizeFeedUrl(rawUrl, universityId || undefined);
+  let raw: string;
+  try {
+    raw = await fetchIcsRaw(url, 'MyTimetable');
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : '';
+    if (/HTTP (400|401|403|404|410)\b/.test(msg)) {
+      throw new Error(
+        `${university.name} MyTimetable did not accept this link. It may be incomplete, or it was reset. Copy it again from "Connect calendar" in MyTimetable.`
+      );
+    }
+    throw err;
+  }
+  const parsed = parseMyTimetableIcs(raw);
+  return {
+    events: parsed.events,
+    feedUrl: url,
+    universityId: university.id,
+    universityName: university.name,
+    skippedOutsideWindow: parsed.skippedOutsideWindow,
+  };
+}
+
+export function parseMyTimetableIcsText(text: string): Omit<AgendaEvent, 'id'>[] {
+  return parseMyTimetableIcs(text).events;
 }
 
 // ============================================================================

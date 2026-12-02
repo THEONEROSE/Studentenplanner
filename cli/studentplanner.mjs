@@ -7,6 +7,7 @@ import * as coursesMod from '../src/modules/courses/index.mjs';
 import * as agendaMod from '../src/modules/agenda/index.mjs';
 import * as tasksMod from '../src/modules/tasks/index.mjs';
 import * as canvasMod from '../src/modules/canvas/index.mjs';
+import * as mytimetableMod from '../src/modules/mytimetable/index.mjs';
 import * as briefMod from '../src/modules/brief/index.mjs';
 
 const BOOLEAN_FLAGS = new Set(['json', 'help', 'open']);
@@ -54,6 +55,7 @@ export async function runCli(argv = process.argv.slice(2)) {
       '  agenda list [--date YYYY-MM-DD] | add --title <t> --date <d> --start <HH:MM> [--end <HH:MM>] [--category <c>] | remove <id> | clear | clashes | free --date <d>',
       '  task list [--open] | add --title <t> --due <YYYY-MM-DD> [--priority high|medium|low] | toggle <id> | schedule <id> [--now YYYY-MM-DD] | remove <id>',
       '  canvas import <ics-file> [--now YYYY-MM-DD]',
+      '  mytimetable universities | check <link> [--uni <id>] | import <ics-file> [--now YYYY-MM-DD]',
       '  brief [prompt] [--now YYYY-MM-DD]',
       '  backup export <file> | import <file>',
     ].join('\n');
@@ -255,6 +257,52 @@ export async function runCli(argv = process.argv.slice(2)) {
         ? JSON.stringify(data)
         : `Synced ${data.syncedEvents} Canvas event(s), added ${data.addedCourses} new course(s), and mirrored ${data.addedTasks} deadline task(s).`,
     };
+  }
+
+  if (cmd === 'mytimetable') {
+    if (sub === 'universities') {
+      const data = unwrap(mytimetableMod.run({ action: 'universities' }));
+      return {
+        ok: true,
+        data,
+        output: asJson
+          ? JSON.stringify(data)
+          : data.universities.map((u) => `${u.id.padEnd(8)} ${u.name}  (https://${u.host})`).join('\n'),
+      };
+    }
+    if (sub === 'check') {
+      const data = unwrap(
+        mytimetableMod.run({
+          action: 'normalizeUrl',
+          url: rest[0],
+          universityId: typeof flags.uni === 'string' ? flags.uni : undefined,
+        })
+      );
+      return { ok: true, data, output: asJson ? JSON.stringify(data) : `OK: ${data.university.name}\nFeed URL: ${data.url}` };
+    }
+    if (sub === 'import') {
+      const icsFile = rest[0];
+      if (!icsFile) throw new Error('Provide an .ics file path.');
+      const icsText = await fs.readFile(path.resolve(icsFile), 'utf8');
+      const parsed = unwrap(
+        mytimetableMod.run({ action: 'parseIcs', icsText, nowIso: typeof flags.now === 'string' ? flags.now : undefined })
+      );
+      const eventRes = unwrap(
+        agendaMod.run({ action: 'importBatch', events: state.events, incoming: parsed.events, replaceSource: 'mytimetable' })
+      );
+      state = { ...state, events: eventRes.events };
+      unwrap(await stateMod.run({ action: 'saveFile', filePath: storePath, state }));
+      const data = { syncedEvents: eventRes.addedCount, skippedOutsideWindow: parsed.skippedOutsideWindow, window: parsed.window };
+      return {
+        ok: true,
+        data,
+        output: asJson
+          ? JSON.stringify(data)
+          : `Synced ${data.syncedEvents} MyTimetable event(s) between ${data.window.from} and ${data.window.to}` +
+            (data.skippedOutsideWindow ? ` (${data.skippedOutsideWindow} outside that window skipped).` : '.'),
+      };
+    }
+    throw new Error(`Unknown mytimetable subcommand: ${String(sub)}`);
   }
 
   if (cmd === 'brief') {

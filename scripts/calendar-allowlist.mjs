@@ -16,6 +16,21 @@ export const ALLOWED_CALENDAR_HOSTS = [
   '.zermelo.nl',
   '.osiris-student.nl',
   '.datanose.nl',
+  // MyTimetable (Semestry/Eveoh) at Dutch universities; keep in sync with
+  // src/modules/mytimetable/index.mjs (a test checks every host there is allowed here).
+  'timetables.eur.nl',
+  'mytimetable.hhs.nl',
+  'rooster.hva.nl',
+  'mytimetable.hva.nl',
+  'rooster.universiteitleiden.nl',
+  'persoonlijkrooster.ru.nl',
+  'rooster.ru.nl',
+  'mytimetable.tudelft.nl',
+  'mytimetable.umcutrecht.nl',
+  'mytimetable.uu.nl',
+  'rooster.uva.nl',
+  'mytimetable.uva.nl',
+  'rooster.vu.nl',
   // LMS & Timetabling
   '.instructure.com',
   '.canvaslms.com',

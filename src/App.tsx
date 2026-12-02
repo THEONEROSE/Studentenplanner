@@ -38,7 +38,7 @@ import {
   validateDashboardCandidate,
 } from './utils/security';
 import { mirrorDeadlinesToTasks, scheduleTaskIntoNextFreeWindow } from './modules/tasks/index.mjs';
-import { fetchAndParseCanvasIcs, fetchAndParseIcs } from './services/integrations';
+import { fetchAndParseCanvasIcs, fetchAndParseMyTimetable, fetchAndParseIcs } from './services/integrations';
 import { HomeView } from './components/HomeView';
 import { SettingsMenu } from './components/SettingsMenu';
 
@@ -197,7 +197,8 @@ export function App() {
 
     const canvasUrl = state.syncSettings.canvasIcsUrl.trim();
     const portaalUrl = state.syncSettings.portaalIcsUrl.trim();
-    if (!canvasUrl && !portaalUrl) return;
+    const mytimetableUrl = state.syncSettings.mytimetableIcsUrl.trim();
+    if (!canvasUrl && !portaalUrl && !mytimetableUrl) return;
 
     localStorage.setItem(AUTO_SYNC_KEY, String(Date.now()));
     const stamp = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -249,6 +250,23 @@ export function App() {
         })
         .catch(() => {
           // Silent background refresh failure
+        });
+    }
+    if (mytimetableUrl) {
+      fetchAndParseMyTimetable(mytimetableUrl, state.syncSettings.mytimetableUniversity)
+        .then(({ events }) => {
+          setState((s) => {
+            const kept = s.events.filter((ev) => ev.source !== 'mytimetable');
+            const added = events.map((ev) => ({ ...ev, id: createUuid() }));
+            return {
+              ...s,
+              events: [...kept, ...added],
+              syncSettings: { ...s.syncSettings, mytimetableLastSync: stamp },
+            };
+          });
+        })
+        .catch(() => {
+          // Silent background refresh failure; user can retry manually in Sync tab
         });
     }
     // Run once on mount for saved feeds

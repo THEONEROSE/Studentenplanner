@@ -10,7 +10,7 @@ export type LookTheme =
 
 export type TabId = 'home' | 'agenda' | 'study' | 'courses' | 'tasks' | 'ai' | 'sync';
 
-export type EventSource = 'manual' | 'google' | 'outlook' | 'teams' | 'portaal' | 'canvas';
+export type EventSource = 'manual' | 'google' | 'outlook' | 'teams' | 'portaal' | 'canvas' | 'mytimetable';
 
 export interface SyncSettings {
   googleClientId: string;
@@ -30,6 +30,11 @@ export interface SyncSettings {
 
   canvasIcsUrl: string;
   canvasLastSync?: string;
+
+  /** MyTimetable (Dutch universities): university id from src/modules/mytimetable */
+  mytimetableUniversity: string;
+  mytimetableIcsUrl: string;
+  mytimetableLastSync?: string;
 }
 
 export type CourseColor = 'indigo' | 'violet' | 'emerald' | 'amber' | 'rose' | 'sky';
