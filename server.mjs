@@ -1,6 +1,8 @@
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { promisify } from 'node:util';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { handleHardenedIcsProxy } from './scripts/ics-proxy.mjs';
 
@@ -20,7 +22,26 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
+  '.woff2': 'font/woff2',
 };
+
+// Text formats worth compressing. woff2/png are already compressed.
+const COMPRESSIBLE_EXT = new Set(['.html', '.js', '.css', '.svg', '.json', '.webmanifest', '.txt', '.xml']);
+const brotli = promisify(zlib.brotliCompress);
+const gzip = promisify(zlib.gzip);
+
+/** Picks br > gzip from Accept-Encoding, honouring explicit q=0 opt-outs. */
+export function pickEncoding(acceptEncoding = '') {
+  const accepted = new Set();
+  for (const part of String(acceptEncoding).toLowerCase().split(',')) {
+    const [name, ...params] = part.trim().split(';');
+    const q = params.map((p) => p.trim()).find((p) => p.startsWith('q='));
+    if (name && !(q && Number(q.slice(2)) === 0)) accepted.add(name);
+  }
+  if (accepted.has('br')) return 'br';
+  if (accepted.has('gzip')) return 'gzip';
+  return null;
+}
 
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -82,6 +103,15 @@ export function createAppServer(distDir = DIST_DIR) {
       return;
     }
 
+    // Backslashes are path separators on Windows but not on POSIX, so `..\` would escape dist on
+    // one platform and silently hit the SPA fallback on the other. NUL bytes are never legitimate.
+    // Reject both outright so traversal attempts get a consistent 403 everywhere.
+    if (relPath.includes('\\') || relPath.includes('\0')) {
+      res.statusCode = 403;
+      res.end('Forbidden');
+      return;
+    }
+
     // Safe static file resolution (blocks path traversal including prefix collisions like dist-secret/)
     let filePath = path.resolve(resolvedDist, `.${relPath}`);
     if (filePath !== resolvedDist && !filePath.startsWith(resolvedDist + path.sep)) {
@@ -110,7 +140,20 @@ export function createAppServer(distDir = DIST_DIR) {
       } else if (ext === '.html' || parsed.pathname === '/sw.js') {
         res.setHeader('Cache-Control', 'no-cache');
       }
-      res.end(req.method === 'HEAD' ? undefined : data);
+      let body = data;
+      if (COMPRESSIBLE_EXT.has(ext) && data.length > 1024) {
+        res.setHeader('Vary', 'Accept-Encoding');
+        const encoding = pickEncoding(req.headers['accept-encoding']);
+        if (encoding) {
+          body =
+            encoding === 'br'
+              ? await brotli(data, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } })
+              : await gzip(data);
+          res.setHeader('Content-Encoding', encoding);
+        }
+      }
+      res.setHeader('Content-Length', body.length);
+      res.end(req.method === 'HEAD' ? undefined : body);
     } catch {
       res.statusCode = 500;
       res.end('Run "npm run build" first to generate the dist/ app bundle.');

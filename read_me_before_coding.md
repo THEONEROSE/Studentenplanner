@@ -67,37 +67,47 @@ Read this file before adding features, editing modules, or shipping changes in S
 
 
 
-### 12. Lighthouse SEO: `robots.txt` served as HTML (soft 200)
+### 12. Encoded-backslash traversal fell through to SPA fallback (200 instead of 403)
+- **Symptom**: `tests/security.test.mjs` subtest "Blocks static path traversal prefix collisions and malformed URIs" expected 403 for `/%2e%2e%5cdist-secret/file.txt` and got 200.
+- **Root cause**: The WHATWG URL parser does not treat `%2e%2e%5cdist-secret` as a `..` segment, so `decodeURIComponent` yields `/..\dist-secret/file.txt`. On POSIX `\` is not a separator, so `path.resolve` stays inside `dist/`, `fs.stat` fails, and the SPA fallback serves `index.html` with 200. On Windows the same input resolves to the sibling `dist-secret/` directory, so the guard's behaviour depended on the host OS.
+- **Prevention**: `createAppServer` in `server.mjs` rejects any decoded static path containing `\` or NUL with 403 before resolving it. Never rely on `path.resolve` alone for traversal checks on decoded user input; test traversal payloads with both `/` and `\` separators.
+
+### 13. Self-hosted font subsets inlined as `data:` URIs were blocked by CSP
+- **Symptom**: After switching Manrope from Google Fonts to `@fontsource-variable/manrope`, Lighthouse reported a console error and CSP inspector issue: `Loading the font 'data:font/woff2;base64,...' violates ... font-src`.
+- **Root cause**: Vite inlines assets under 4 KB (`build.assetsInlineLimit`) as base64 `data:` URIs. One small unicode-range subset fell under the limit, and the CSP `font-src 'self' https://fonts.gstatic.com` (correctly) does not allow `data:`.
+- **Prevention**: `vite.config.ts` excludes font files from inlining via a function-form `assetsInlineLimit`. Never fix this by adding `data:` to `font-src`. After any font or asset change, run `grep -c "data:font" dist/assets/*.css` (expect 0) and check Lighthouse `errors-in-console`.
+
+### 14. Lighthouse SEO: `robots.txt` served as HTML (soft 200)
 - **Symptom**: Lighthouse SEO scored 91 with "robots.txt is not valid — 28 errors found".
 - **Root cause**: No `robots.txt` existed, so the SPA fallback in `server.mjs` (and Cloudflare Pages) returned `index.html` with status 200 for `/robots.txt`.
 - **Prevention**: `robots.txt` and `sitemap.xml` are emitted at build time by `scripts/seo-plugin.mjs` with the absolute URL from `SITE_URL` (default `https://studentplanner.pages.dev`). Set `SITE_URL` in the Cloudflare Pages env vars when the domain changes. Run `npm run lighthouse` before shipping UI changes; CI asserts SEO, accessibility and best practices ≥ 0.95 and performance ≥ 0.9.
 
-### 13. `--ink-muted` failed WCAG AA contrast on tinted cards
+### 15. `--ink-muted` failed WCAG AA contrast on tinted cards
 - **Symptom**: Lighthouse accessibility flagged 10.5px muted labels at 4.43:1 on `#e6f1fc` cards.
 - **Root cause**: Default theme `--ink-muted: #6e6e73` sits just under 4.5:1 on light-blue tinted surfaces.
 - **Prevention**: Default theme now uses `#636366`. When adding a theme or tint, check muted text against the tinted backgrounds, not only the page background. Lighthouse only audits the default theme, so other themes need a manual check.
 
-### 14. Header popover rendered underneath page cards
+### 16. Header popover rendered underneath page cards
 - **Symptom**: The Settings popover (`z-50`) drew behind the Home cards on desktop and mobile.
 - **Root cause**: The header's fade-in animation used `animation-fill-mode: both`, leaving a `transform` on the controls wrapper. That creates a stacking context, so the popover's `z-50` only applied inside it and later siblings (`main`) painted on top.
 - **Prevention**: Entrance animations use `backwards` fill so no transform lingers, and `<header>` is `relative z-30`. Popovers use an opaque `var(--bg-card)` background: translucent panels and bars let card text bleed through wherever `backdrop-filter` isn't applied.
 
-### 15. Header fade-in cost 10 Lighthouse performance points
+### 17. Header fade-in cost 10 Lighthouse performance points
 - **Symptom**: Performance dropped from 100 to ~90; LCP went from 1.4 s to 3.6 s while FCP stayed at 1.4 s.
 - **Root cause**: The greeting `<h1>` is the LCP element. Wrapping it in `.reveal` (starts at `opacity: 0`) made Chrome record LCP only after the fade finished.
 - **Prevention**: Never fade in the LCP element (the greeting). Entrance fades are fine on the header controls and tab nav. Run `npm run lighthouse` after adding any entrance animation.
 
-### 16. `backdrop-filter` stripped from the production CSS (blur never worked in Chrome/Firefox)
+### 18. `backdrop-filter` stripped from the production CSS (blur never worked in Chrome/Firefox)
 - **Symptom**: Glass/blur surfaces (bottom bar, segmented nav, command palette) rendered as flat translucent fills in Chrome; card text showed through crisply. Computed `backdrop-filter` was `none`.
 - **Root cause**: Tailwind v4's Lightning CSS pass drops the unprefixed `backdrop-filter` when the source also declares `-webkit-backdrop-filter`, leaving only the WebKit-prefixed one, which Chrome and Firefox ignore. It also evaluates `@supports not (backdrop-filter …)` at build time and inlined that fallback as an unconditional rule.
 - **Prevention**: In `src/index.css` write only the unprefixed `backdrop-filter`; the build adds the `-webkit-` prefix itself. Don't use `@supports` for backdrop-filter fallbacks; keep glass backgrounds opaque enough (≥ 0.7 alpha) to stay readable without blur. Check `dist/assets/*.css` contains both properties after a build.
 
-### 17. iOS 27 kit blue fails WCAG AA for text
+### 19. iOS 27 kit blue fails WCAG AA for text
 - **Symptom**: Matching the Apple iOS 27 Figma kit exactly would put `Accents/Blue` #0088ff behind white button labels (3.52:1) and on the selected tab-bar label over `Fills - Vibrant/Tertiary` #ededed (3.01:1). Both are below the 4.5:1 that small text needs.
 - **Root cause**: Apple's kit is tuned for SF Pro on device; its accent is not meant to carry small text.
 - **Prevention**: Use the kit blue (#0088ff light, #0091ff dark) only for non-text UI: focus ring, selection, utility tab tints. Keep #0071e3 for filled buttons and #0062c4 for the selected tab-bar label in light mode. Re-check contrast with Lighthouse after any token change.
 
-### 18. Dark-mode contrast failures (blue buttons, muted text, light glass in Noir/Editorial/Arcade)
+### 20. Dark-mode contrast failures (blue buttons, muted text, light glass in Noir/Editorial/Arcade)
 - **Symptom**: In dark mode, white labels on `--accent-primary` #0a84ff were 3.65:1 (Connect button, AI chat bubble, selected tabs in Notebook/Japandi/Riviera/Seventies); `--ink-muted` #8e8e93 was 4.27:1 on #2c2c2e panels; Noir/Editorial/Arcade desktop tab bars rendered as light-grey glass with light text (1.1 to 1.3:1).
 - **Root cause**: Lighthouse CI only audits light mode. The shared dark overlay used Apple's display colours, which aren't AA-safe behind white text. It also skips Noir/Editorial/Arcade, which never set `--material-surface`, so they inherited the light `:root` glass.
 - **Prevention**: Any token behind white text needs 4.5:1 against #fff (dark-mode blue is #0071e3, green #1f7a35, orange #c93400). Every theme that opts out of the shared dark overlay must set `--material-surface`, `--material-specular` and `--bevel-*`. Run an axe colour-contrast pass over all 8 themes in dark mode after a token change; Lighthouse alone won't catch it.

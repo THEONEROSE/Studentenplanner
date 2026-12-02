@@ -557,7 +557,6 @@ export function App() {
             <button
               type="button"
               onClick={openPalette}
-              aria-label="Open command palette"
               title={`Search commands (${isMac ? '⌘K' : 'Ctrl+K'})`}
               className="pressable header-control shrink-0 inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[38px] min-w-[38px] rounded-full text-[12px] font-semibold border cursor-pointer"
               style={{
@@ -566,7 +565,8 @@ export function App() {
                 color: 'var(--ink-secondary)',
               }}
             >
-              <Search size={14} strokeWidth={2} />
+              <Search size={14} strokeWidth={2} aria-hidden="true" />
+              <span className="sr-only">Search commands</span>
               <kbd className="hidden sm:inline text-[11px] font-semibold font-sans">
                 {isMac ? '⌘K' : 'Ctrl+K'}
               </kbd>
