@@ -22,3 +22,6 @@ studentplanner-backup-*.json
 Thumbs.db
 *.log
 *.tsbuildinfo
+
+# wrangler pages dev (local Cloudflare runtime) build output
+.wrangler/
