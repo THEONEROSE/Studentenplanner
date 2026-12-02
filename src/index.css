@@ -88,6 +88,11 @@
 
 /* 2. Noir — Deep obsidian + brushed gold */
 [data-look='noir'] {
+  /* Dark glass: without these, the light :root glass (white 78%) showed through the tab bar. */
+  --material-surface: rgba(22, 23, 21, 0.82);
+  --material-specular: rgba(255, 255, 255, 0.12);
+  --bevel-top: rgba(255, 255, 255, 0.1);
+  --bevel-bottom: rgba(0, 0, 0, 0.35);
   --bg-canvas: #0d0e0d;
   --bg-card: #161715;
   --bg-subtle: #1e201d;
@@ -99,7 +104,7 @@
 
   --ink-primary: #f4efe4;
   --ink-secondary: #b7b1a4;
-  --ink-muted: #9c968b;
+  --ink-muted: #a39d92; /* #9c968b was 4.42:1 on gold-tinted tiles */
 
   --tint-rose-bg: rgba(196, 78, 78, 0.13);
   --tint-rose-border: rgba(226, 118, 118, 0.22);
@@ -184,6 +189,11 @@
 
 /* 4. Editorial — Lore Club HQ Deep Forest Green + Brushed Gold */
 [data-look='editorial'] {
+  /* Dark glass: without these, the light :root glass (white 78%) showed through the tab bar. */
+  --material-surface: rgba(21, 42, 34, 0.82);
+  --material-specular: rgba(255, 255, 255, 0.12);
+  --bevel-top: rgba(255, 255, 255, 0.1);
+  --bevel-bottom: rgba(0, 0, 0, 0.35);
   --bg-canvas: #10201a;
   --bg-card: #152a22;
   --bg-subtle: #1b342a;
@@ -374,6 +384,11 @@
 
 /* 8. Arcade — Crisp midnight cyber slate + electric cyan & rose */
 [data-look='arcade'] {
+  /* Dark glass: without these, the light :root glass (white 78%) showed through the tab bar. */
+  --material-surface: rgba(18, 23, 38, 0.82);
+  --material-specular: rgba(255, 255, 255, 0.12);
+  --bevel-top: rgba(255, 255, 255, 0.1);
+  --bevel-bottom: rgba(0, 0, 0, 0.35);
   --bg-canvas: #0b0e17;
   --bg-card: #121726;
   --bg-subtle: #1a2136;
@@ -450,7 +465,7 @@
 
   --ink-primary: #f5f5f7;
   --ink-secondary: #aeaeb2;
-  --ink-muted: #8e8e93;
+  --ink-muted: #98989d; /* #8e8e93 was 4.27:1 on #2c2c2e panels; this is 4.75:1+ */
 
   --tint-rose-bg: rgba(255, 69, 58, 0.16);
   --tint-rose-border: rgba(255, 69, 58, 0.28);
@@ -481,15 +496,16 @@
   --banner-ink: #f5f5f7;
   --banner-muted: #0a84ff;
 
-  --accent-primary: #0a84ff;
+  --accent-primary: #0071e3; /* white label needs 4.5:1; #0a84ff gave 3.65:1, this gives 4.70:1 */
   --accent-primary-ink: #ffffff;
-  --tab-home: #0a84ff;
-  --tab-agenda: #0a84ff;
+  /* Selected tabs carry white labels, so each fill needs 4.5:1 against white. */
+  --tab-home: #0071e3;
+  --tab-agenda: #0071e3;
   --tab-study: #5e5ce6;
-  --tab-courses: #30d158;
-  --tab-tasks: #ff9f0a;
-  --tab-ai: #0a84ff;
-  --tab-sync: #0a84ff;
+  --tab-courses: #1f7a35;
+  --tab-tasks: #c93400;
+  --tab-ai: #0071e3;
+  --tab-sync: #0071e3;
   --tab-active-ink: #ffffff;
 
   --selection-bg: rgba(10, 132, 255, 0.32);
@@ -508,7 +524,7 @@
   --border-strong: rgba(84, 84, 88, 0.65);
   --ink-primary: #ffffff;
   --ink-secondary: #adadb4; /* kit Labels/Secondary #ebebf5 @70% on #1c1c1e */
-  --ink-muted: #8e8e93;
+  --ink-muted: #98989d; /* #8e8e93 was 4.27:1 on #2c2c2e */
   --shadow-pill: 0 3px 8px rgba(0, 0, 0, 0.4), 0 3px 1px rgba(0, 0, 0, 0.1);
   --tab-home: rgba(255, 255, 255, 0.27);
   --tab-agenda: rgba(255, 255, 255, 0.27);
