@@ -66,3 +66,13 @@ Read this file before adding features, editing modules, or shipping changes in S
 - **Prevention**: Use `globalThis.crypto.randomUUID()` and lazy dynamic `import(/* @vite-ignore */ 'node:...')` inside `typeof process !== 'undefined'` guards in any module imported by both Node and Vite.
 
 
+
+### 12. Encoded-backslash traversal fell through to SPA fallback (200 instead of 403)
+- **Symptom**: `tests/security.test.mjs` subtest "Blocks static path traversal prefix collisions and malformed URIs" expected 403 for `/%2e%2e%5cdist-secret/file.txt` and got 200.
+- **Root cause**: The WHATWG URL parser does not treat `%2e%2e%5cdist-secret` as a `..` segment, so `decodeURIComponent` yields `/..\dist-secret/file.txt`. On POSIX `\` is not a separator, so `path.resolve` stays inside `dist/`, `fs.stat` fails, and the SPA fallback serves `index.html` with 200. On Windows the same input resolves to the sibling `dist-secret/` directory, so the guard's behaviour depended on the host OS.
+- **Prevention**: `createAppServer` in `server.mjs` rejects any decoded static path containing `\` or NUL with 403 before resolving it. Never rely on `path.resolve` alone for traversal checks on decoded user input; test traversal payloads with both `/` and `\` separators.
+
+### 13. Self-hosted font subsets inlined as `data:` URIs were blocked by CSP
+- **Symptom**: After switching Manrope from Google Fonts to `@fontsource-variable/manrope`, Lighthouse reported a console error and CSP inspector issue: `Loading the font 'data:font/woff2;base64,...' violates ... font-src`.
+- **Root cause**: Vite inlines assets under 4 KB (`build.assetsInlineLimit`) as base64 `data:` URIs. One small unicode-range subset fell under the limit, and the CSP `font-src 'self' https://fonts.gstatic.com` (correctly) does not allow `data:`.
+- **Prevention**: `vite.config.ts` excludes font files from inlining via a function-form `assetsInlineLimit`. Never fix this by adding `data:` to `font-src`. After any font or asset change, run `grep -c "data:font" dist/assets/*.css` (expect 0) and check Lighthouse `errors-in-console`.

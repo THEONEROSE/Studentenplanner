@@ -10,10 +10,11 @@
     "pack": "npm run build && node scripts/pack-portable.mjs",
     "cli": "node cli/studentplanner.mjs",
     "secret-scan": "node scripts/secret-scan.mjs",
-    "test": "node --test tests/security.test.mjs tests/contracts.test.mjs tests/modules/*.test.mjs tests/cli.test.mjs tests/properties.test.mjs",
+    "test": "node --test tests/security.test.mjs tests/static-serving.test.mjs tests/contracts.test.mjs tests/modules/*.test.mjs tests/cli.test.mjs tests/properties.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "5.2.5",
     "cmdk": "1.1.1",
     "lucide-react": "0.511.0",
     "react": "19.3.1",
