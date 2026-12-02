@@ -7,5 +7,5 @@ Een snel, local-first persoonlijk agenda- en schooldashboard om lessen, tentamen
 - **Agendasynchronisatie:** Koppel **Google Calendar**, **Microsoft Outlook & Teams** (met 1-klik *Join Teams*-links) en **PortaalvoorTalent / Eduarte / MyX / Canvas** via een beveiligde `.ics`-proxy met domein-allowlist.
 - **Studie & Vakken:** Pomodoro-focustimer, aftellen tot tentamens met leerstof-checklists, snelle studienotities en vakkenoverzicht met gemiddelde/studiepunten.
 - **Wisselbare AI Brief:** Werkt direct offline met *Smart Local Brief*, of schakel per vraag tussen Gemini, Claude, OpenAI, OpenRouter en lokale Ollama-modellen.
-- **8 Thema's + Dark Mode:** Natural, Noir, Notebook, Editorial, Japandi, Riviera, Seventies en Arcade — inclusief 1-klik Licht/Donker-knop en Shuffle.
+- **8 Thema's + Dark Mode:** iOS 27 (standaard), Noir, Notebook, Editorial, Japandi, Riviera, Seventies en Arcade — inclusief 1-klik Licht/Donker-knop en Shuffle.
 - **Privacy & Draagbaarheid:** Alle gegevens blijven lokaal in je browser, AI API-keys worden alleen per sessie bewaard, veilige 1-klik `.json`-back-up voor meerdere pc's, installeerbaar als PWA en verpakt in een compacte map van ~410 KB (`npm run pack`).

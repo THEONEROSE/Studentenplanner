@@ -2,6 +2,7 @@ import { defineConfig, Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { handleHardenedIcsProxy } from './scripts/ics-proxy.mjs';
+import { seoPlugin } from './scripts/seo-plugin.mjs';
 
 function dashboardSyncMiddleware(): Plugin {
   return {
@@ -15,7 +16,7 @@ function dashboardSyncMiddleware(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), dashboardSyncMiddleware()],
+  plugins: [react(), tailwindcss(), dashboardSyncMiddleware(), seoPlugin()],
   build: {
     // Never inline fonts as data: URIs; the CSP (font-src 'self' https://fonts.gstatic.com) blocks them.
     assetsInlineLimit: (filePath) => (/\.(woff2?|ttf|otf)$/i.test(filePath) ? false : undefined),

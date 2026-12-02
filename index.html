@@ -3,38 +3,85 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StudentPlanner — Personal Agenda &amp; School Dashboard</title>
     <meta
       name="description"
       content="StudentPlanner is a fast, privacy-first personal agenda and school dashboard with calendar sync, exam revision checklists, focus timer, and dark mode."
     />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="__SITE_URL__/" />
     <meta name="theme-color" content="#10201a" />
+    <meta name="application-name" content="StudentPlanner" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="StudentPlanner" />
-    <link rel="canonical" href="https://studentplanner.pages.dev/" />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://studentplanner.pages.dev/" />
-    <meta property="og:site_name" content="StudentPlanner" />
-    <meta property="og:title" content="StudentPlanner — Personal Agenda &amp; School Dashboard" />
-    <meta
-      property="og:description"
-      content="A fast, privacy-first school dashboard: calendar sync, exam revision checklists, focus timer and dark mode. Your data stays in your browser."
-    />
-    <meta property="og:image" content="https://studentplanner.pages.dev/og-image.png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta
-      property="og:image:alt"
-      content="StudentPlanner: lessons, exams, tasks and calendars in one calm dashboard."
-    />
-    <meta name="twitter:card" content="summary_large_image" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <title>StudentPlanner — Personal Agenda &amp; School Dashboard</title>
+
+    <!-- Open Graph / social previews -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="StudentPlanner" />
+    <meta property="og:url" content="__SITE_URL__/" />
+    <meta property="og:title" content="StudentPlanner — Personal Agenda &amp; School Dashboard" />
+    <meta
+      property="og:description"
+      content="Privacy-first school dashboard: calendar sync (Google, Outlook, Canvas, MyX), exam revision checklists, focus timer and an AI daily brief."
+    />
+    <meta property="og:image" content="__SITE_URL__/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="StudentPlanner logo with the tagline Personal agenda and school dashboard" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="StudentPlanner — Personal Agenda &amp; School Dashboard" />
+    <meta
+      name="twitter:description"
+      content="Privacy-first school dashboard: calendar sync, exam revision checklists, focus timer and an AI daily brief."
+    />
+    <meta name="twitter:image" content="__SITE_URL__/og-image.png" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "StudentPlanner",
+        "url": "__SITE_URL__/",
+        "image": "__SITE_URL__/og-image.png",
+        "description": "Fast, privacy-first personal agenda and school dashboard with calendar sync, exam revision checklists, focus timer, AI daily brief and dark mode.",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Any (web browser, installable PWA)",
+        "browserRequirements": "Requires JavaScript",
+        "inLanguage": "en",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+        "featureList": [
+          "Google Calendar, Outlook/Teams, Canvas, MyX and Eduarte calendar sync",
+          "Clash detection and free-time finder",
+          "Exam countdown with revision checklists",
+          "Pomodoro focus timer",
+          "AI daily brief (Gemini, Claude, OpenAI, OpenRouter, Ollama)",
+          "Eight themes with dark mode",
+          "Local-first storage with JSON backup"
+        ]
+      }
+    </script>
+
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main style="font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem">
+        <h1>StudentPlanner — Personal Agenda &amp; School Dashboard</h1>
+        <p>
+          StudentPlanner keeps lessons, exams, tasks and calendars in one calm place: calendar sync with Google,
+          Outlook/Teams, Canvas and MyX, clash detection, exam revision checklists, a focus timer and an AI daily
+          brief. Your data stays in your browser.
+        </p>
+        <p>Please enable JavaScript to use the app.</p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

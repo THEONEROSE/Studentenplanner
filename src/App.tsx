@@ -3,19 +3,14 @@ import { Toaster, toast } from 'sonner';
 import {
   BookOpen,
   Calendar,
-  Check,
   CheckSquare,
-  ChevronDown,
   Download,
   GraduationCap,
   Home,
   Link2,
   Moon,
-  Palette,
-  RefreshCw,
   RotateCcw,
   Search,
-  Shuffle,
   Sparkles,
   Sun,
 } from 'lucide-react';
@@ -33,7 +28,7 @@ import {
   TaskItem,
 } from './types';
 import { createSeedState, formatISODate } from './data/seed';
-import { LOOK_CATALOG, getLookMeta, getRandomOtherLook } from './data/looks';
+import { getLookMeta, getRandomOtherLook } from './data/looks';
 import { getSelectedModelOption } from './services/ai';
 import { getGreeting } from './utils/schedule';
 import {
@@ -45,6 +40,7 @@ import {
 import { mirrorDeadlinesToTasks, scheduleTaskIntoNextFreeWindow } from './modules/tasks/index.mjs';
 import { fetchAndParseCanvasIcs, fetchAndParseIcs } from './services/integrations';
 import { HomeView } from './components/HomeView';
+import { SettingsMenu } from './components/SettingsMenu';
 
 const AgendaView = lazy(() =>
   import('./components/AgendaView').then((m) => ({ default: m.AgendaView }))
@@ -83,6 +79,7 @@ function ensureOptionalFontLoaded(family: 'serif' | 'hand') {
 
 const STORAGE_KEY = 'salah-personal-hq-v1';
 const SESSION_KEYS_STORAGE = 'salah-hq-session-api-keys';
+const REDUCE_MOTION_KEY = 'studentplanner-reduce-motion';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -139,10 +136,8 @@ export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('home');
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(state.userName);
-  const [lookMenuOpen, setLookMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [focusTaskInputSignal, setFocusTaskInputSignal] = useState(0);
-  const lookMenuRef = useRef<HTMLDivElement>(null);
   const priorFocusRef = useRef<HTMLElement | null>(null);
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || '');
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -151,6 +146,22 @@ export function App() {
     new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
   );
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(() => {
+    try {
+      return localStorage.getItem(REDUCE_MOTION_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-motion', reduceMotion ? 'reduce' : 'full');
+    try {
+      localStorage.setItem(REDUCE_MOTION_KEY, reduceMotion ? '1' : '0');
+    } catch {
+      /* storage blocked: preference lasts for this tab only */
+    }
+  }, [reduceMotion]);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -270,24 +281,6 @@ export function App() {
     }
   }, [state]);
 
-  useEffect(() => {
-    if (!lookMenuOpen) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (lookMenuRef.current && !lookMenuRef.current.contains(e.target as Node)) {
-        setLookMenuOpen(false);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setLookMenuOpen(false);
-    };
-    window.addEventListener('mousedown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('mousedown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [lookMenuOpen]);
-
   const now = new Date();
   const formattedDate = now.toLocaleDateString('en-GB', {
     weekday: 'long',
@@ -336,7 +329,7 @@ export function App() {
   const handleToggleDarkMode = () => {
     setState((s) => {
       const meta = getLookMeta(s.look);
-      // If currently on an inherently dark look (Noir/Editorial/Arcade), switch to Natural light
+      // If currently on an inherently dark look (Noir/Editorial/Arcade), switch to the iOS 27 light theme
       if (meta.isDark) {
         return { ...s, look: 'natural', darkMode: false };
       }
@@ -449,7 +442,8 @@ export function App() {
       </a>
       <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 pt-7 sm:pt-9">
         {/* TOP HEADER */}
-        <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5">
+        <header className="relative z-30 flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5">
+          {/* Greeting renders instantly (no fade): it is the LCP element, and an opacity-0 start delays LCP */}
           <div>
             <p
               className="text-[12.5px] font-semibold"
@@ -513,7 +507,10 @@ export function App() {
           </div>
 
           {/* Right Controls: Compact Utility Tabs (Courses, Sync, AI) + Dark Mode + Appearance Settings */}
-          <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
+          <div
+            className="reveal header-controls flex flex-nowrap items-center gap-1.5 sm:flex-wrap sm:justify-end"
+            style={{ '--i': 1 } as React.CSSProperties}
+          >
             {installPrompt && (
               <button
                 type="button"
@@ -543,7 +540,7 @@ export function App() {
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setActiveTab(tab.id)}
                   title={tab.id === 'ai' ? `${tab.label} · ${activeModel.label}` : tab.label}
-                  className="pressable inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-full text-[12px] font-bold border cursor-pointer"
+                  className="pressable header-control shrink-0 inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[38px] rounded-full text-[12px] font-bold border cursor-pointer"
                   style={{
                     backgroundColor: active ? tab.colorVar : 'var(--bg-card)',
                     borderColor: active ? 'transparent' : 'var(--border-hairline)',
@@ -561,7 +558,7 @@ export function App() {
               type="button"
               onClick={openPalette}
               title={`Search commands (${isMac ? '⌘K' : 'Ctrl+K'})`}
-              className="pressable inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[38px] min-w-[38px] rounded-full text-[12px] font-semibold border cursor-pointer"
+              className="pressable header-control shrink-0 inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[38px] min-w-[38px] rounded-full text-[12px] font-semibold border cursor-pointer"
               style={{
                 backgroundColor: 'var(--bg-card)',
                 borderColor: 'var(--border-hairline)',
@@ -581,7 +578,7 @@ export function App() {
               aria-pressed={isDarkActive}
               title={isDarkActive ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label={isDarkActive ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="pressable inline-flex items-center justify-center w-9 h-9 rounded-full border cursor-pointer"
+              className="pressable header-control hidden sm:inline-flex items-center justify-center w-[38px] h-[38px] rounded-full border cursor-pointer"
               style={{
                 backgroundColor: 'var(--bg-card)',
                 borderColor: 'var(--border-hairline)',
@@ -591,124 +588,32 @@ export function App() {
               {isDarkActive ? <Sun size={14} strokeWidth={2} /> : <Moon size={14} strokeWidth={2} />}
             </button>
 
-            {/* Appearance & Settings Popover (keeps all 8 looks + refresh out of the main bar) */}
-            <div className="relative" ref={lookMenuRef}>
-              <button
-                type="button"
-                aria-expanded={lookMenuOpen}
-                aria-haspopup="menu"
-                aria-label={`Look: ${currentLook.label}`}
-                title={`Look: ${currentLook.label}`}
-                onClick={() => setLookMenuOpen((v) => !v)}
-                className="pressable inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-full text-[12px] font-bold border cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--bg-card)',
-                  borderColor: 'var(--border-hairline)',
-                  color: 'var(--ink-primary)',
-                }}
-              >
-                <Palette size={13} strokeWidth={2} />
-                <span className="hidden sm:inline">{currentLook.label}</span>
-                <ChevronDown size={12} strokeWidth={2} />
-              </button>
-
-              {lookMenuOpen && (
-                <div
-                  role="menu"
-                  className="absolute right-0 mt-2 w-[300px] sm:w-[340px] p-3 rounded-[18px] border z-50"
-                  style={{
-                    backgroundColor: 'var(--bg-card)',
-                    borderColor: 'var(--border-strong)',
-                    boxShadow: 'var(--shadow-card)',
-                    transformOrigin: 'top right',
-                  }}
-                >
-                  <div className="flex items-center justify-between px-1 mb-2.5">
-                    <span className="text-[12px] font-bold">Themes (8)</span>
-                    <div className="flex items-center gap-2.5">
-                      <button
-                        type="button"
-                        onClick={handleRefresh}
-                        className="pressable inline-flex items-center gap-1 text-[11.5px] font-bold cursor-pointer"
-                        style={{ color: 'var(--ink-secondary)' }}
-                      >
-                        <RefreshCw
-                          size={11}
-                          strokeWidth={2.25}
-                          className={isRefreshing ? 'animate-spin' : ''}
-                        />
-                        Refresh
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleShuffleLook}
-                        className="pressable inline-flex items-center gap-1 text-[11.5px] font-bold cursor-pointer"
-                        style={{ color: 'var(--ink-secondary)' }}
-                      >
-                        <Shuffle size={11} strokeWidth={2.25} />
-                        Shuffle
-                      </button>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {LOOK_CATALOG.map((look) => {
-                      const active = state.look === look.id;
-                      return (
-                        <button
-                          key={look.id}
-                          type="button"
-                          role="menuitemradio"
-                          aria-checked={active}
-                          onClick={() => {
-                            handleSelectLook(look.id as LookTheme);
-                            setLookMenuOpen(false);
-                          }}
-                          className="pressable flex items-start justify-between gap-2 p-2.5 rounded-[12px] border text-left cursor-pointer"
-                          style={{
-                            backgroundColor: active ? 'var(--bg-subtle)' : 'transparent',
-                            borderColor: active
-                              ? 'var(--border-strong)'
-                              : 'var(--border-hairline)',
-                          }}
-                        >
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-[12.5px] font-bold">{look.label}</span>
-                              {active && <Check size={12} strokeWidth={2.5} />}
-                            </div>
-                            <p
-                              className="text-[10.5px] mt-0.5 truncate"
-                              style={{ color: 'var(--ink-muted)' }}
-                            >
-                              {look.tagline}
-                            </p>
-                            <div className="flex items-center gap-1 mt-1.5">
-                              {look.swatches.map((hex, i) => (
-                                <span
-                                  key={i}
-                                  className="w-3.5 h-3.5 rounded-full border"
-                                  style={{
-                                    backgroundColor: hex,
-                                    borderColor: 'var(--border-hairline)',
-                                  }}
-                                />
-                              ))}
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
+            <SettingsMenu
+              userName={state.userName}
+              currentLook={state.look}
+              isDarkActive={isDarkActive}
+              isRefreshing={isRefreshing}
+              reduceMotion={reduceMotion}
+              isMac={isMac}
+              onRename={(name) => setState((s) => ({ ...s, userName: name }))}
+              onSetDarkMode={(dark) => {
+                if (dark !== isDarkActive) handleToggleDarkMode();
+              }}
+              onSelectLook={handleSelectLook}
+              onShuffleLook={handleShuffleLook}
+              onRefresh={handleRefresh}
+              onExportBackup={handleExportBackup}
+              onClearData={handleResetDemo}
+              onToggleReduceMotion={() => setReduceMotion((v) => !v)}
+            />
           </div>
         </header>
 
         {/* DESKTOP PRIMARY 4-TAB SEGMENTED NAVIGATION */}
         <nav
           aria-label="Primary dashboard areas"
-          className="hidden md:inline-flex items-center gap-1 apple-segmented-nav mb-6"
+          className="reveal hidden md:inline-flex items-center gap-1 apple-segmented-nav mb-6"
+          style={{ '--i': 2 } as React.CSSProperties}
         >
           {PRIMARY_TABS.map((tab) => {
             const Icon = tab.icon;
@@ -1101,7 +1006,7 @@ export function App() {
           <button
             type="button"
             onClick={handleResetDemo}
-            className="pressable inline-flex items-center gap-1.5 font-semibold cursor-pointer"
+            className="pressable pressable-link inline-flex items-center gap-1.5 font-semibold cursor-pointer"
             style={{ color: 'var(--ink-secondary)' }}
           >
             <RotateCcw size={12} strokeWidth={2} />

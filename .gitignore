@@ -1,6 +1,7 @@
 # Dependencies & build output
 node_modules/
 dist/
+.lighthouseci/
 StudentPlanner/
 .agents/
 skills-lock.json
