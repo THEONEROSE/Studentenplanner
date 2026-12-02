@@ -4,7 +4,7 @@ const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const ALLOWED_LOOKS = new Set(['natural', 'noir', 'notebook', 'editorial', 'japandi', 'riviera', 'seventies', 'arcade']);
 const ALLOWED_COLORS = new Set(['indigo', 'violet', 'emerald', 'amber', 'rose', 'sky']);
-const ALLOWED_SOURCES = new Set(['manual', 'google', 'outlook', 'teams', 'portaal', 'canvas']);
+const ALLOWED_SOURCES = new Set(['manual', 'google', 'outlook', 'teams', 'portaal', 'canvas', 'mytimetable']);
 const ALLOWED_CATEGORIES = new Set(['class', 'study', 'deadline', 'personal', 'work']);
 const ALLOWED_PRIORITIES = new Set(['high', 'medium', 'low']);
 
@@ -51,6 +51,8 @@ export function createSeedState() {
       microsoftConnected: false,
       portaalIcsUrl: '',
       canvasIcsUrl: '',
+      mytimetableUniversity: '',
+      mytimetableIcsUrl: '',
     },
   };
 }
@@ -185,6 +187,9 @@ export function validateState(candidate, fallback = createSeedState(), sessionAp
       ...(candidate.syncSettings && typeof candidate.syncSettings === 'object' ? {
         canvasIcsUrl: sanitizeHttpsUrl(candidate.syncSettings.canvasIcsUrl) ?? '',
         canvasLastSync: trimStr(candidate.syncSettings.canvasLastSync, 20) || undefined,
+        mytimetableUniversity: trimStr(candidate.syncSettings.mytimetableUniversity, 20),
+        mytimetableIcsUrl: sanitizeHttpsUrl(candidate.syncSettings.mytimetableIcsUrl) ?? '',
+        mytimetableLastSync: trimStr(candidate.syncSettings.mytimetableLastSync, 20) || undefined,
       } : {}),
     },
   };

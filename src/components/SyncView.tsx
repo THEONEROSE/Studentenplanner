@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   CloudDownload,
   Download,
+  ExternalLink,
   GraduationCap,
   HardDrive,
   RefreshCw,
@@ -16,13 +17,16 @@ import { AgendaEvent, Course, DashboardState, EventSource, SyncSettings } from '
 import {
   fetchAndParseCanvasIcs,
   fetchAndParseIcs,
+  fetchAndParseMyTimetable,
   fetchGoogleCalendarEvents,
   fetchMicrosoftGraphEvents,
   parseCanvasIcsText,
   parseIcsText,
+  parseMyTimetableIcsText,
   requestGoogleCalendarToken,
 } from '../services/integrations';
 import { MAX_UPLOAD_BYTES } from '../utils/security';
+import { UNIVERSITIES, findUniversity } from '../modules/mytimetable/index.mjs';
 
 interface SyncViewProps {
   state: DashboardState;
@@ -168,6 +172,14 @@ export const SyncView: React.FC<SyncViewProps> = ({
             courses.length === 1 ? '' : 's'
           } into Courses from ${file.name}.`,
         });
+      } else if (source === 'mytimetable') {
+        const events = parseMyTimetableIcsText(text);
+        onImportEvents(events, 'mytimetable');
+        onUpdateSyncSettings({ mytimetableLastSync: stampNow() });
+        setStatusMsg({
+          tone: 'mint',
+          text: `Imported ${events.length} timetable event${events.length === 1 ? '' : 's'} from ${file.name}. A downloaded file won't update by itself; use the Connect calendar link for live updates.`,
+        });
       } else {
         const events = parseIcsText(text, source, category);
         onImportEvents(events, source);
@@ -241,6 +253,50 @@ export const SyncView: React.FC<SyncViewProps> = ({
     }
   };
 
+  // MyTimetable (Dutch universities): personal "Connect calendar" link, refreshed on every visit
+  const selectedUni = findUniversity(syncSettings.mytimetableUniversity);
+  const handleMyTimetableSync = async () => {
+    if (!syncSettings.mytimetableIcsUrl.trim()) {
+      setStatusMsg({
+        tone: 'rose',
+        text: 'Paste your personal MyTimetable calendar link first (MyTimetable → Connect calendar).',
+      });
+      return;
+    }
+    setBusy('mytimetable');
+    setStatusMsg(null);
+    try {
+      const { events, feedUrl, universityId, universityName, skippedOutsideWindow } = await fetchAndParseMyTimetable(
+        syncSettings.mytimetableIcsUrl,
+        syncSettings.mytimetableUniversity
+      );
+      onImportEvents(events, 'mytimetable');
+      // Picks the university automatically when the student pasted a link without choosing one.
+      // Store the cleaned https:// link: webcal:// and alias hosts would not survive a reload.
+      onUpdateSyncSettings({
+        mytimetableLastSync: stampNow(),
+        mytimetableUniversity: universityId,
+        mytimetableIcsUrl: feedUrl,
+      });
+      setStatusMsg({
+        tone: 'mint',
+        text:
+          events.length === 0
+            ? `Connected to ${universityName}, but the next 10 weeks are empty. Check which timetables you selected in MyTimetable.`
+            : `Synced ${events.length} lesson${events.length === 1 ? '' : 's'} from ${universityName} MyTimetable (next 10 weeks${
+                skippedOutsideWindow ? `; ${skippedOutsideWindow} outside that window skipped` : ''
+              }).`,
+      });
+    } catch (err) {
+      setStatusMsg({
+        tone: 'rose',
+        text: err instanceof Error ? err.message : 'MyTimetable sync failed.',
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   // 4. Canvas LMS (Agenda + Auto-Extracted Courses)
   const handleCanvasSync = async () => {
     if (!syncSettings.canvasIcsUrl.trim()) {
@@ -290,6 +346,123 @@ export const SyncView: React.FC<SyncViewProps> = ({
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+        {/* CARD 0: MYTIMETABLE (DUTCH UNIVERSITIES) */}
+        <section className="surface-card p-5 flex flex-col gap-3.5" aria-labelledby="mytimetable-title">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div
+                className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                style={{ backgroundColor: 'var(--tint-amber-bg)', color: 'var(--tint-amber-ink)' }}
+              >
+                <GraduationCap size={17} strokeWidth={2} />
+              </div>
+              <div>
+                <h2 id="mytimetable-title" className="text-[16px] font-bold">
+                  MyTimetable (Dutch universities)
+                </h2>
+                <p className="text-[12px]" style={{ color: 'var(--ink-muted)' }}>
+                  Your live university timetable: UvA, VU, Utrecht, Leiden, TU Delft, Erasmus, Radboud and more
+                </p>
+              </div>
+            </div>
+            {syncSettings.mytimetableLastSync && (
+              <span
+                className="text-[11px] font-bold px-2.5 py-0.5 rounded-full tabular-nums shrink-0"
+                style={{ backgroundColor: 'var(--tint-amber-bg)', color: 'var(--tint-amber-ink)' }}
+              >
+                Synced {syncSettings.mytimetableLastSync}
+              </span>
+            )}
+          </div>
+
+          <label htmlFor="mytimetable-uni" className="-mb-2 text-[12px] font-bold" style={{ color: 'var(--ink-secondary)' }}>
+            University
+          </label>
+          <div className="flex flex-wrap gap-2 items-center">
+            <select
+              id="mytimetable-uni"
+              value={syncSettings.mytimetableUniversity}
+              onChange={(e) => onUpdateSyncSettings({ mytimetableUniversity: e.target.value })}
+              className="flex-1 min-w-[12rem] text-[12.5px] px-3 py-2 rounded-[10px] border cursor-pointer"
+              style={{ borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-card)', color: 'var(--ink-primary)' }}
+            >
+              <option value="">Choose your university…</option>
+              {[...UNIVERSITIES]
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+            </select>
+            {selectedUni && (
+              <a
+                href={`https://${selectedUni.host}/`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="pressable inline-flex items-center justify-center gap-1.5 text-[12px] font-bold px-3 py-2 rounded-full border shrink-0"
+                style={{ borderColor: 'var(--border-strong)', color: 'var(--ink-secondary)' }}
+              >
+                Open MyTimetable
+                <ExternalLink size={12} strokeWidth={2.25} />
+              </a>
+            )}
+          </div>
+
+          <ol className="text-[12px] leading-relaxed list-decimal pl-5 flex flex-col gap-0.5" style={{ color: 'var(--ink-secondary)' }}>
+            <li>Open {selectedUni ? <strong>{selectedUni.name}</strong> : 'your university'}'s MyTimetable and log in.</li>
+            <li>
+              Click <strong>Connect calendar</strong> (<em>Agenda koppelen</em>). Not <em>Download</em>: a downloaded file never updates.
+            </li>
+            <li>Copy the link it shows and paste it below. Changes to your timetable then appear here automatically.</li>
+          </ol>
+
+          <div className="flex gap-2">
+            <input
+              type="url"
+              inputMode="url"
+              maxLength={2048}
+              value={syncSettings.mytimetableIcsUrl}
+              onChange={(e) =>
+                onUpdateSyncSettings({ mytimetableIcsUrl: e.target.value.replace(/^\s*webcals?:\/\//i, 'https://') })
+              }
+              placeholder={`https://${selectedUni?.host ?? 'mytimetable.uu.nl'}/ical?…`}
+              aria-label="MyTimetable calendar link"
+              className="flex-1 min-w-0 text-[12.5px] px-3 py-2 rounded-[10px] border bg-transparent"
+              style={{ borderColor: 'var(--border-strong)' }}
+            />
+            <button
+              type="button"
+              disabled={busy === 'mytimetable'}
+              onClick={handleMyTimetableSync}
+              className="pressable inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[12.5px] font-bold cursor-pointer disabled:opacity-50 shrink-0"
+              style={{ backgroundColor: 'var(--accent-primary)', color: 'var(--accent-primary-ink)' }}
+            >
+              <RefreshCw size={14} strokeWidth={2} className={busy === 'mytimetable' ? 'animate-spin' : ''} />
+              Sync
+            </button>
+          </div>
+
+          <label
+            className="pressable inline-flex items-center gap-1.5 self-start text-[12px] font-bold px-3 py-1.5 rounded-full border cursor-pointer"
+            style={{ borderColor: 'var(--border-strong)', color: 'var(--ink-secondary)' }}
+          >
+            <Upload size={13} />
+            Or upload a downloaded .ics file
+            <input
+              type="file"
+              accept=".ics,text/calendar"
+              className="hidden"
+              onChange={(e) => handleIcsFileUpload(e, 'mytimetable', 'class')}
+            />
+          </label>
+
+          <p className="text-[11px] leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
+            The link contains a personal code, so anyone who has it can see your timetable. It is stored only in this browser.
+            If it leaks, reset it in MyTimetable under <em>Settings → Applications</em>.
+          </p>
+        </section>
+
         {/* CARD 1: GOOGLE CALENDAR API */}
         <section className="surface-card p-5 flex flex-col gap-3.5">
           <div className="flex items-start justify-between gap-2">

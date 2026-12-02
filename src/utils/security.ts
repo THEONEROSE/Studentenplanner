@@ -1,3 +1,4 @@
+import { findUniversity } from '../modules/mytimetable/index.mjs';
 import {
   AIChatMessage,
   AgendaEvent,
@@ -48,6 +49,7 @@ const ALLOWED_EVENT_SOURCES = new Set<EventSource>([
   'teams',
   'portaal',
   'canvas',
+  'mytimetable',
 ]);
 
 const ALLOWED_EVENT_CATEGORIES = new Set<AgendaEvent['category']>([
@@ -388,6 +390,10 @@ export function validateDashboardCandidate(
       canvasIcsUrl:
         sanitizeHttpsUrl(typeof rawSync.canvasIcsUrl === 'string' ? rawSync.canvasIcsUrl : undefined) ?? '',
       canvasLastSync: asTrimmedString(rawSync.canvasLastSync, 20) || undefined,
+      mytimetableUniversity: findUniversity(asTrimmedString(rawSync.mytimetableUniversity, 20))?.id ?? '',
+      mytimetableIcsUrl:
+        sanitizeHttpsUrl(typeof rawSync.mytimetableIcsUrl === 'string' ? rawSync.mytimetableIcsUrl : undefined) ?? '',
+      mytimetableLastSync: asTrimmedString(rawSync.mytimetableLastSync, 20) || undefined,
     },
   };
 }

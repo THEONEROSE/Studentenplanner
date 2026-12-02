@@ -238,7 +238,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                               className="text-[10.5px] font-bold px-2 py-0.5 rounded-full uppercase tracking-[0.04em]"
                               style={{
                                 backgroundColor:
-                                  ev.source === 'portaal'
+                                  ev.source === 'portaal' || ev.source === 'mytimetable'
                                     ? 'var(--tint-amber-bg)'
                                     : ev.source === 'canvas'
                                     ? 'var(--tint-rose-bg)'
@@ -246,7 +246,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                                     ? 'var(--tint-lavender-bg)'
                                     : 'var(--tint-sky-bg)',
                                 color:
-                                  ev.source === 'portaal'
+                                  ev.source === 'portaal' || ev.source === 'mytimetable'
                                     ? 'var(--tint-amber-ink)'
                                     : ev.source === 'canvas'
                                     ? 'var(--tint-rose-ink)'
@@ -257,6 +257,8 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                             >
                               {ev.source === 'portaal'
                                 ? 'PortaalvoorTalent'
+                                : ev.source === 'mytimetable'
+                                ? 'MyTimetable'
                                 : ev.source === 'canvas'
                                 ? 'Canvas'
                                 : ev.source}
