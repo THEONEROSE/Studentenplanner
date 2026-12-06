@@ -1,12 +1,23 @@
 # StudentPlanner
 
-Een snel, local-first persoonlijk agenda- en schooldashboard om lessen, tentamens, taken en agenda's overzichtelijk op één rustige plek te houden.
+Een snel, local-first agenda- en schooldashboard: lessen, tentamens, taken en roosters op één rustige plek.
 
-### Belangrijkste functies
-- **Dagoverzicht (Home):** Automatische overlapdetectie (*clashes*), deadlines die eraan komen, top-3 focuspunten (*Lock in*), vrije tijdsloten en een interactief 7-daags roosteroverzicht.
-- **Agendasynchronisatie:** Koppel **Google Calendar**, **Microsoft Outlook & Teams** (met 1-klik *Join Teams*-links) en **PortaalvoorTalent / Eduarte / MyX / Canvas** via een beveiligde `.ics`-proxy met domein-allowlist.
-- **MyTimetable (universiteiten):** Kies je universiteit (UvA, VU, UU, Leiden, TU Delft, Erasmus, Radboud, HvA, HHs, UMC Utrecht) en plak je persoonlijke link uit *Agenda koppelen*; je rooster ververst automatisch. Ook via de CLI: `node cli/studentplanner.mjs mytimetable universities | check <link> | import <ics-bestand>`.
-- **Studie & Vakken:** Pomodoro-focustimer, aftellen tot tentamens met leerstof-checklists, snelle studienotities en vakkenoverzicht met gemiddelde/studiepunten.
-- **Wisselbare AI Brief:** Werkt direct offline met *Smart Local Brief*, of schakel per vraag tussen Gemini, Claude, OpenAI, OpenRouter en lokale Ollama-modellen.
-- **8 Thema's + Dark Mode:** iOS 27 (standaard), Noir, Notebook, Editorial, Japandi, Riviera, Seventies en Arcade — inclusief 1-klik Licht/Donker-knop en Shuffle.
-- **Privacy & Draagbaarheid:** Alle gegevens blijven lokaal in je browser, AI API-keys worden alleen per sessie bewaard, veilige 1-klik `.json`-back-up voor meerdere pc's, installeerbaar als PWA en verpakt in een compacte map van ~410 KB (`npm run pack`).
+### Functies
+- **Home:** overlapdetectie (*clashes*), top-3 focustaken, vrije tijdsloten van vandaag en een overzicht van de komende 7 dagen.
+- **Agendasynchronisatie via `.ics`-links:** MyTimetable (UvA, VU, UU, Leiden, TU Delft, Erasmus, Radboud, HvA, HHs, UMC Utrecht), Canvas, PortaalvoorTalent / Eduarte / MyX, Google Calendar en Outlook / Teams. Links lopen via een proxy met domein-allowlist; Teams-links in de omschrijving worden een *Join*-knop.
+- **Studie & Vakken:** aftellen tot tentamens met leerstof-checklists, studienotities en vakken met gemiddelde en studiepunten.
+- **AI Brief:** werkt offline met een lokale samenvatting, of met Gemini, Claude, OpenAI, OpenRouter of een lokaal Ollama-model.
+- **Licht en donker:** één iOS-thema in twee standen.
+- **Privacy:** alle gegevens blijven in je browser, API-keys alleen per sessie, `.json`-back-up om tussen pc's te wisselen, installeerbaar als PWA.
+
+### Ontwikkelen
+Node 22.18 of nieuwer (draait `.ts` direct).
+
+```bash
+npm install
+npm run dev     # Vite op 127.0.0.1:5173, inclusief /api/ics-proxy
+npm run check   # lint + tests + build
+npm run cli -- --help
+```
+
+De domeinlogica staat in `src/core/` (getypeerd, zonder React). De CLI (`cli/studentplanner.ts`) en de web-app gebruiken dezelfde code. Lees `read_me_before_coding.md` voordat je iets wijzigt.
