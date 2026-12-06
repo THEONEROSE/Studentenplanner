@@ -6,9 +6,10 @@ StudentPlanner keeps lessons, exams, tasks and calendars in one place. All data 
 
 ## Features
 
-- [Home](/): daily overview with clash detection, top-3 focus tasks, free time today and the next 7 days.
+- [English site](/en/) and [Dutch site](/nl/): the same app, fully in one language each.
+- Home: daily overview with clash detection, top-3 focus tasks, free time today and the next 7 days.
 - Calendar sync from `.ics` links: MyTimetable (UvA, VU, Utrecht, Leiden, TU Delft, Erasmus, Radboud, HvA and more), Canvas LMS, PortaalvoorTalent, Eduarte, MyX, Google Calendar and Outlook/Teams, through a proxy with a domain allowlist.
-- Study: exam countdowns with revision checklists, study notes and a course overview with grade averages and credits.
+- Study: a study plan per exam (which topics to revise today, how many per day, and a technique for the phase), study notes and a course overview with grade averages and credits.
 - AI Brief: offline local brief, or Gemini, Claude, OpenAI, OpenRouter and local Ollama models.
 - Light and dark mode.
 

@@ -53,5 +53,7 @@ test('seo plugin: absolute URLs in robots.txt and sitemap.xml', () => {
   assert.equal(resolveSiteUrl('https://example.org/app/'), 'https://example.org/app');
   assert.throws(() => resolveSiteUrl('ftp://example.org'));
   assert.match(robotsTxt('https://x.dev'), /Sitemap: https:\/\/x\.dev\/sitemap\.xml/);
-  assert.match(sitemapXml('https://x.dev', '2026-12-07'), /<loc>https:\/\/x\.dev\/<\/loc><lastmod>2026-12-07<\/lastmod>/);
+  const sitemap = sitemapXml('https://x.dev', '2026-12-07');
+  assert.match(sitemap, /<loc>https:\/\/x\.dev\/nl\/<\/loc><lastmod>2026-12-07<\/lastmod>/);
+  assert.match(sitemap, /hreflang="en" href="https:\/\/x\.dev\/en\/"/);
 });

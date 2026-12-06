@@ -8,9 +8,10 @@ Read this file before adding features, editing modules, or shipping changes in S
 2. **CLI-first verification**: `cli/studentplanner.ts` calls the same core. Add or change a feature there first (`npm run cli -- <command>`), test normal and edge cases, then wire the UI.
 3. **Types over branches**: Model variants as discriminated unions (`Result<T>`, `Feed`, `Command`, `Provider`) and handle them with an exhaustive `switch`. ESLint fails on a missing case. Parse untrusted input once at the edge (`src/core/state.ts`, `src/core/ics.ts`) and trust the types after that.
 4. **Lint is the guardrail**: `eslint.config.ts` runs typescript-eslint `strictTypeChecked` with `noInlineConfig`, so `eslint-disable` comments are ignored. Fix the code, or change the config in review with a reason. Size limits (220 lines per file, complexity 20, depth 3) exist to keep files readable; split by responsibility when you hit them.
-5. **Every visible string goes in both dictionaries**: `src/core/i18n/en.ts` and `nl.ts`. The Dutch file is typed against the English one, so a missing key fails the build, and `tests/i18n.test.ts` fails when a Dutch string is still the English text. Never write UI text inline in a component, and never mix languages in one string (no "Connect calendar (Agenda koppelen)").
-6. **`npm run check` before every push**: lint, tests (`node --test`), typecheck and build.
-7. **Log every issue here**: When anything breaks in build, tests, deploy or review, add an entry below with the root cause and prevention check before closing the task. Entries that name removed files are kept for the lesson; the note under each says where the rule lives now.
+5. **Two sites, one app**: `nl/index.html` and `en/index.html` are separate pages with their own `<html lang>`, title, meta, manifest and social image; the app reads the language from `<html lang>`. `/` is redirected server-side by `functions/index.ts` (cookie `lang`, then Accept-Language). Change page meta in both files.
+6. **Every visible string goes in both dictionaries**: `src/core/i18n/en.ts` and `nl.ts`. The Dutch file is typed against the English one, so a missing key fails the build, and `tests/i18n.test.ts` fails when a Dutch string is still the English text. Never write UI text inline in a component, and never mix languages in one string (no "Connect calendar (Agenda koppelen)").
+7. **`npm run check` before every push**: lint, tests (`node --test`), typecheck and build.
+8. **Log every issue here**: When anything breaks in build, tests, deploy or review, add an entry below with the root cause and prevention check before closing the task. Entries that name removed files are kept for the lesson; the note under each says where the rule lives now.
 
 ## Issue Log
 

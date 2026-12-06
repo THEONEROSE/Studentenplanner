@@ -3,7 +3,7 @@
     "collect": {
       "startServerCommand": "npx vite preview --port 4173 --strictPort",
       "startServerReadyPattern": "Local",
-      "url": ["http://127.0.0.1:4173/"],
+      "url": ["http://127.0.0.1:4173/en/", "http://127.0.0.1:4173/nl/"],
       "numberOfRuns": 3,
       "settings": {
         "chromeFlags": "--headless=new --no-sandbox"

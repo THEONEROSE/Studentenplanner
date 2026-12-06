@@ -1,11 +1,11 @@
 import type { ReactNode, SyntheticEvent } from 'react';
-import type { Messages } from '../core/i18n/index.ts';
+import type { Lang, Messages } from '../core/i18n/index.ts';
 import type { CourseColor, State } from '../core/types.ts';
 
 export type Tab = 'home' | 'agenda' | 'tasks' | 'study' | 'courses' | 'ai' | 'sync';
 
 export type Update = (fn: (s: State) => State) => void;
-export interface ViewProps { state: State; update: Update; t: Messages }
+export interface ViewProps { state: State; update: Update; t: Messages; lang: Lang }
 
 export const TINT: Record<CourseColor, string> = {
   indigo: 'tint-sky', sky: 'tint-sky', violet: 'tint-lavender', emerald: 'tint-mint', amber: 'tint-amber', rose: 'tint-rose',

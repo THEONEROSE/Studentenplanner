@@ -4,7 +4,7 @@ import type { Exam } from '../core/types.ts';
 import { StudyPlanCard } from './StudyPlanCard.tsx';
 import { Empty, Section, onForm, type ViewProps } from './ui.tsx';
 
-export function StudyView({ state, update, t }: ViewProps) {
+export function StudyView({ state, update, t, lang }: ViewProps) {
   const editExam = (id: string, fn: (x: Exam) => Exam | null) => {
     update((s) => ({ ...s, exams: s.exams.flatMap((x) => (x.id === id ? (fn(x) ?? []) : [x])) }));
   };
@@ -49,7 +49,7 @@ export function StudyView({ state, update, t }: ViewProps) {
                 <input name="label" required placeholder={t.study.addTopic} aria-label={t.study.newTopic(x.title)} className="input" />
                 <button type="submit" className="btn btn-quiet">{t.common.add}</button>
               </form>
-              <div className="mt-3"><StudyPlanCard exam={x} state={state} update={update} t={t} /></div>
+              <div className="mt-3"><StudyPlanCard exam={x} state={state} update={update} t={t} lang={lang} /></div>
             </Section>
           );
         })}

@@ -1,8 +1,8 @@
 {
-  "name": "StudentPlanner — Personal Agenda & School Dashboard",
+  "name": "StudentPlanner — Persoonlijke agenda & studieplanner",
   "short_name": "StudentPlanner",
-  "description": "Personal daily briefing, school agenda, exam revision, and multi-calendar sync dashboard.",
-  "start_url": "/",
+  "description": "Je rooster, taken en tentamens op één plek, met een studieplan per tentamen.",
+  "start_url": "/nl/",
   "display": "standalone",
   "background_color": "#f2f2f7",
   "theme_color": "#f2f2f7",
@@ -32,8 +32,8 @@
       "purpose": "maskable"
     }
   ],
-  "id": "/",
-  "lang": "en",
+  "id": "/nl/",
+  "lang": "nl",
   "scope": "/",
   "categories": [
     "education",

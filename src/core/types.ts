@@ -1,5 +1,3 @@
-import type { Lang } from './i18n/index.ts';
-
 export const EVENT_SOURCES = ['manual', 'google', 'outlook', 'portaal', 'canvas', 'mytimetable'] as const;
 export const CATEGORIES = ['class', 'study', 'deadline', 'personal', 'work'] as const;
 export const PRIORITIES = ['high', 'medium', 'low'] as const;
@@ -95,7 +93,6 @@ export interface AISettings {
 export interface State {
   userName: string;
   theme: Theme;
-  lang: Lang;
   courses: Course[];
   events: AgendaEvent[];
   tasks: Task[];

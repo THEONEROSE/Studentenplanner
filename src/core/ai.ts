@@ -1,7 +1,7 @@
 // AI Brief models. Three wire protocols cover every provider: Gemini, Anthropic, and the
 // OpenAI chat format (OpenAI, OpenRouter and Ollama all speak it).
 import { aiContext, localBrief } from './brief.ts';
-import { msg, type Messages } from './i18n/index.ts';
+import { msg, type Lang, type Messages } from './i18n/index.ts';
 import { isObj } from './state.ts';
 import type { State } from './types.ts';
 
@@ -50,15 +50,15 @@ function ollamaBase(raw: string): string {
   return 'http://localhost:11434';
 }
 
-export async function askAI(prompt: string, state: State, keys: ApiKeys, now = new Date()): Promise<{ text: string; label: string }> {
-  const t = msg(state.lang).ai;
+export async function askAI(prompt: string, state: State, keys: ApiKeys, lang: Lang, now = new Date()): Promise<{ text: string; label: string }> {
+  const t = msg(lang).ai;
   const m = findModel(state.ai.modelId);
   const model = state.ai.customModel.trim() || m.model;
   const label = state.ai.customModel.trim() ? `${m.label.split(' ')[0] ?? ''} · ${model}` : (t.modelNames[m.id] ?? m.label);
-  if (m.provider === 'local') return { text: localBrief(state, now), label };
+  if (m.provider === 'local') return { text: localBrief(state, now, lang), label };
   const key = m.provider === 'ollama' ? '' : (keys[m.provider]?.trim() ?? '');
   if (m.provider !== 'ollama' && !key) throw new Error(t.needKey(m.label));
-  const system = aiContext(state, now);
+  const system = aiContext(state, now, lang);
   const user = prompt.trim().slice(0, 1000) || t.defaultPrompt;
   const chat = { model, max_tokens: MAX_TOKENS, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] };
 
