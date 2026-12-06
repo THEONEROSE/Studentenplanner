@@ -1,33 +1,26 @@
-import { defineConfig, Plugin } from 'vite';
-import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { handleHardenedIcsProxy } from './scripts/ics-proxy.mjs';
-import { seoPlugin } from './scripts/seo-plugin.mjs';
+import react from '@vitejs/plugin-react';
+import { defineConfig, type Connect, type Plugin } from 'vite';
+import { onRequest } from './functions/api/ics-proxy.ts';
+import { seoPlugin } from './scripts/seo-plugin.ts';
 
-function dashboardSyncMiddleware(): Plugin {
-  return {
-    name: 'dashboard-sync-middleware',
-    configureServer(server) {
-      server.middlewares.use('/api/ics-proxy', async (req, res) => {
-        await handleHardenedIcsProxy(req, res);
-      });
-    },
-  };
-}
+/** Serve the Cloudflare ICS proxy function during `vite` and `vite preview`. */
+const proxyHandler: Connect.NextHandleFunction = (req, res) => {
+  const request = new Request(`http://localhost/api/ics-proxy${req.url ?? ''}`, { method: req.method ?? 'GET' });
+  void onRequest({ request, env: { ALLOWED_ICS_DOMAINS: process.env.ALLOWED_ICS_DOMAINS } }).then(async (r) => {
+    res.writeHead(r.status, Object.fromEntries(r.headers));
+    res.end(await r.text());
+  });
+};
+
+const icsProxy = (): Plugin => ({
+  name: 'ics-proxy',
+  configureServer: (server) => { server.middlewares.use('/api/ics-proxy', proxyHandler); },
+  configurePreviewServer: (server) => { server.middlewares.use('/api/ics-proxy', proxyHandler); },
+});
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), dashboardSyncMiddleware(), seoPlugin()],
-  build: {
-    // Never inline fonts as data: URIs; the CSP (font-src 'self' https://fonts.gstatic.com) blocks them.
-    assetsInlineLimit: (filePath) => (/\.(woff2?|ttf|otf)$/i.test(filePath) ? false : undefined),
-  },
-  server: {
-    port: 5173,
-    host: '127.0.0.1', // Localhost-only binding for security on shared networks
-    headers: {
-      'X-Content-Type-Options': 'nosniff',
-      'X-Frame-Options': 'DENY',
-      'Referrer-Policy': 'no-referrer',
-    },
-  },
+  plugins: [react(), tailwindcss(), icsProxy(), seoPlugin()],
+  server: { host: '127.0.0.1', port: 5173 },
+  preview: { host: '127.0.0.1', port: 4173 },
 });

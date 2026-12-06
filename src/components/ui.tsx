@@ -1,0 +1,34 @@
+import type { ReactNode, SyntheticEvent } from 'react';
+import type { CourseColor, State } from '../core/types.ts';
+
+export type Update = (fn: (s: State) => State) => void;
+export interface ViewProps { state: State; update: Update }
+
+export const TINT: Record<CourseColor, string> = {
+  indigo: 'tint-sky', sky: 'tint-sky', violet: 'tint-lavender', emerald: 'tint-mint', amber: 'tint-amber', rose: 'tint-rose',
+};
+
+/** Uncontrolled form submit: hands over every text field, then clears the form. */
+export function onForm(handle: (fields: Record<string, string>) => void) {
+  return (e: SyntheticEvent<HTMLFormElement>): void => {
+    e.preventDefault();
+    const fields: Record<string, string> = {};
+    new FormData(e.currentTarget).forEach((v, k) => { if (typeof v === 'string') fields[k] = v; });
+    handle(fields);
+    e.currentTarget.reset();
+  };
+}
+
+export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="card">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 className="title">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export const Empty = ({ children }: { children: ReactNode }) => <p className="muted py-2 text-sm">{children}</p>;

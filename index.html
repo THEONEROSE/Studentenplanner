@@ -6,11 +6,12 @@
     <title>StudentPlanner — Personal Agenda &amp; School Dashboard</title>
     <meta
       name="description"
-      content="StudentPlanner is a fast, privacy-first personal agenda and school dashboard with calendar sync, exam revision checklists, focus timer, and dark mode."
+      content="StudentPlanner is a fast, privacy-first personal agenda and school dashboard with calendar sync, exam revision checklists, an AI daily brief and dark mode."
     />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="__SITE_URL__/" />
-    <meta name="theme-color" content="#10201a" />
+    <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <meta name="application-name" content="StudentPlanner" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -27,7 +28,7 @@
     <meta property="og:title" content="StudentPlanner — Personal Agenda &amp; School Dashboard" />
     <meta
       property="og:description"
-      content="Privacy-first school dashboard: calendar sync (Google, Outlook, Canvas, MyTimetable, MyX), exam revision checklists, focus timer and an AI daily brief."
+      content="Privacy-first school dashboard: calendar sync (MyTimetable, Canvas, MyX, Google, Outlook), exam revision checklists and an AI daily brief."
     />
     <meta property="og:image" content="__SITE_URL__/og-image.png" />
     <meta property="og:image:width" content="1200" />
@@ -38,7 +39,7 @@
     <meta name="twitter:title" content="StudentPlanner — Personal Agenda &amp; School Dashboard" />
     <meta
       name="twitter:description"
-      content="Privacy-first school dashboard: calendar sync, exam revision checklists, focus timer and an AI daily brief."
+      content="Privacy-first school dashboard: calendar sync, exam revision checklists and an AI daily brief."
     />
     <meta name="twitter:image" content="__SITE_URL__/og-image.png" />
 
@@ -49,7 +50,7 @@
         "name": "StudentPlanner",
         "url": "__SITE_URL__/",
         "image": "__SITE_URL__/og-image.png",
-        "description": "Fast, privacy-first personal agenda and school dashboard with calendar sync, exam revision checklists, focus timer, AI daily brief and dark mode.",
+        "description": "Fast, privacy-first personal agenda and school dashboard with calendar sync, exam revision checklists, AI daily brief and dark mode.",
         "applicationCategory": "EducationalApplication",
         "operatingSystem": "Any (web browser, installable PWA)",
         "browserRequirements": "Requires JavaScript",
@@ -57,13 +58,12 @@
         "isAccessibleForFree": true,
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
         "featureList": [
-          "Google Calendar, Outlook/Teams, Canvas, MyX and Eduarte calendar sync",
+          "Calendar sync from .ics links: Google Calendar, Outlook/Teams, Canvas, MyX and Eduarte",
           "MyTimetable sync for Dutch universities (UvA, VU, Utrecht, Leiden, TU Delft, Erasmus, Radboud)",
           "Clash detection and free-time finder",
           "Exam countdown with revision checklists",
-          "Pomodoro focus timer",
           "AI daily brief (Gemini, Claude, OpenAI, OpenRouter, Ollama)",
-          "Eight themes with dark mode",
+          "Light and dark mode",
           "Local-first storage with JSON backup"
         ]
       }
@@ -77,8 +77,7 @@
         <h1>StudentPlanner — Personal Agenda &amp; School Dashboard</h1>
         <p>
           StudentPlanner keeps lessons, exams, tasks and calendars in one calm place: calendar sync with Google,
-          Outlook/Teams, Canvas, MyTimetable and MyX, clash detection, exam revision checklists, a focus timer and an AI daily
-          brief. Your data stays in your browser.
+          Outlook/Teams, Canvas, MyTimetable and MyX, clash detection, exam revision checklists and an AI daily brief. Your data stays in your browser.
         </p>
         <p>Please enable JavaScript to use the app.</p>
       </main>

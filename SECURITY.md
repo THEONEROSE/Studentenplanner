@@ -1,22 +1,22 @@
 # Security Policy & Incident Response — StudentPlanner
 
 ## Architecture & Privacy Model
-- **Local-first:** All student schedules, tasks, courses, exams, and notes live in each user's own browser (`localStorage`). No central database stores user PII.
-- **Session-only AI keys:** AI provider API keys are kept strictly in `sessionStorage` (cleared when the browser tab closes) and are stripped from `localStorage` and `.json` backup exports.
-- **Hardened Calendar Proxy (`/api/ics-proxy`):** Enforces an education/calendar domain allowlist (`*.myx.nl`, `*.eduarte.nl`, `outlook.office365.com`, `calendar.google.com`, `*.instructure.com`, etc.), HTTPS port 443 only, pinned-IP SSRF blocking, 5 MB streaming cap, same-origin checks, and 20 req/min rate limiting.
-- **AI Prompt Safety:** Hardcoded system prompt with `<untrusted_calendar_and_student_data>` delimiters, 1,000-char prompt cap, 600 max output tokens, and 30 requests/hour session cap.
+- **Local-first:** schedules, tasks, courses, exams and notes live in each user's own browser (`localStorage`). No central database stores user data.
+- **Session-only AI keys:** AI provider keys live in `sessionStorage` under their own key. They are not part of `State`, so they never reach `localStorage` or a `.json` backup.
+- **Calendar proxy (`functions/api/ics-proxy.ts`, Cloudflare Pages Function):** GET only, refuses cross-site requests (`Sec-Fetch-Site`), HTTPS on port 443 only, host allowlist (`src/core/allowlist.ts`: `*.myx.nl`, `*.eduarte.nl`, `outlook.office365.com`, `calendar.google.com`, `*.instructure.com`, MyTimetable hosts, plus `ALLOWED_CALENDAR_HOSTS` env), redirects refused (`redirect: 'manual'`, any 3xx is a 502), 10 s timeout, 5 MB streaming cap, body must contain `BEGIN:VCALENDAR`. Vite dev and preview run this same handler.
+- **What the proxy no longer does (since the 2026-12 simplification):** no DNS pinning against private IPs and no per-IP rate limit. Both lived in the removed Node server. On Cloudflare the fetch runs from the edge, where private ranges are unreachable, and the allowlist limits targets to public calendar hosts. Use Cloudflare's rate-limiting rules if abuse shows up.
+- **AI prompt safety:** fixed system prompt with `<untrusted_calendar_and_student_data>` delimiters (closing tags in user data are redacted), 1,000-char prompt cap, 600 max output tokens.
 
 ## Pre-Push & Pre-Deploy Commands
 ```bash
-npm run secret-scan   # Scans repo for sk-, AIza, key=, .env, private keys
-npm test              # Runs security regression tests (SSRF, allowlist, traversal, rate limit)
-npm run pack          # Builds production bundle and packs compact StudentPlanner/ folder
+npm run check   # eslint (strict type-checked, no inline disables) + tests + typecheck + build
 ```
+Turn on GitHub Secret Scanning with Push Protection (below); it replaces the old local secret-scan script.
 
 ## Account & Infrastructure Checklist (Manual)
 - [ ] Enable **2FA (Authenticator app / Passkey)** on GitHub, Cloudflare, and your domain registrar.
 - [ ] Enable **GitHub Secret Scanning** and **Push Protection** in Repository Settings → Code security.
-- [ ] Use **separate API keys / OAuth Client IDs** for development (`localhost`) and production (`*.pages.dev`).
+- [ ] Use **separate API keys** for development (`localhost`) and production (`*.pages.dev`).
 - [ ] Set **billing alerts at 50%, 80%, and 100%** on Google Cloud, OpenAI, Anthropic, and OpenRouter.
 - [ ] Remove any ex-collaborators from GitHub and Cloudflare dashboards.
 - [ ] Keep any preview/staging branches behind **Cloudflare Access** if testing private features.
@@ -24,7 +24,7 @@ npm run pack          # Builds production bundle and packs compact StudentPlanne
 ## Incident Response & Key Rotation Runbook
 If a key or credential is ever accidentally exposed:
 1. **Revoke & rotate immediately** (do not wait):
-   - **Google Gemini / Google Calendar OAuth:** [Google Cloud Console → Credentials](https://console.cloud.google.com/apis/credentials)
+   - **Google Gemini:** [Google Cloud Console → Credentials](https://console.cloud.google.com/apis/credentials)
    - **OpenAI:** [platform.openai.com/api-keys](https://platform.openai.com/api-keys)
    - **Anthropic:** [console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys)
    - **OpenRouter:** [openrouter.ai/keys](https://openrouter.ai/keys)

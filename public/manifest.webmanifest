@@ -4,8 +4,8 @@
   "description": "Personal daily briefing, school agenda, exam revision, and multi-calendar sync dashboard.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#faf7f0",
-  "theme_color": "#10201a",
+  "background_color": "#f2f2f7",
+  "theme_color": "#f2f2f7",
   "icons": [
     {
       "src": "/icon.svg",
