@@ -1,8 +1,11 @@
 import type { ReactNode, SyntheticEvent } from 'react';
+import type { Messages } from '../core/i18n/index.ts';
 import type { CourseColor, State } from '../core/types.ts';
 
+export type Tab = 'home' | 'agenda' | 'tasks' | 'study' | 'courses' | 'ai' | 'sync';
+
 export type Update = (fn: (s: State) => State) => void;
-export interface ViewProps { state: State; update: Update }
+export interface ViewProps { state: State; update: Update; t: Messages }
 
 export const TINT: Record<CourseColor, string> = {
   indigo: 'tint-sky', sky: 'tint-sky', violet: 'tint-lavender', emerald: 'tint-mint', amber: 'tint-amber', rose: 'tint-rose',
@@ -19,9 +22,9 @@ export function onForm(handle: (fields: Record<string, string>) => void) {
   };
 }
 
-export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+export function Section({ title, action, tour, children }: { title: string; action?: ReactNode; tour?: string; children: ReactNode }) {
   return (
-    <section className="card">
+    <section className="card" data-tour={tour}>
       <div className="mb-2 flex items-center justify-between gap-2">
         <h2 className="title">{title}</h2>
         {action}

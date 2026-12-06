@@ -1,4 +1,5 @@
-const CACHE_NAME = 'studentplanner-v2';
+// Bump the version when the app shell changes shape; activate deletes every other cache.
+const CACHE_NAME = 'studentplanner-v3';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
@@ -38,6 +39,7 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('/')))
+      // Offline: the cached copy, and the app shell only for page loads (never HTML in place of a script).
+      .catch(() => caches.match(event.request).then((cached) => cached || (event.request.mode === 'navigate' ? caches.match('/') : Response.error())))
   );
 });

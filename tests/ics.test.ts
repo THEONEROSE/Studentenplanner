@@ -46,7 +46,7 @@ test('ics: Canvas tags become courses and deadlines; Teams links become join URL
   ]);
   const outlook = parseIcs(ics(vevent('DTSTART:20261203T090000', 'SUMMARY:Standup', 'DESCRIPTION:Join: https://teams.microsoft.com/l/meetup-join/abc')), 'outlook', NOW);
   assert.deepEqual(outlook.events.map((e) => [e.joinUrl, e.location]), [['https://teams.microsoft.com/l/meetup-join/abc', 'Microsoft Teams']]);
-  assert.throws(() => parseIcs('<html>', 'google', NOW), /not a valid iCalendar/);
+  assert.throws(() => parseIcs('<html>', 'google', NOW), /not a calendar/);
   assert.equal(readVEvents(ics(vevent('X-A;LANG=nl:een', 'X-A:twee')))[0]?.['X-A'], 'een');
 });
 

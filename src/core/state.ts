@@ -2,6 +2,7 @@
 // through these parsers. Unknown fields are dropped; invalid records are skipped, not repaired.
 import { findUniversity } from './mytimetable.ts';
 import { addMinutes, toMinutes } from './time.ts';
+import { msg, type Lang } from './i18n/index.ts';
 import {
   CATEGORIES, COLORS, EVENT_SOURCES, PRIORITIES,
   type AgendaEvent, type ChatMessage, type Course, type Exam, type Feed, type Note, type Result, type State, type Task,
@@ -153,6 +154,7 @@ export function parseState(raw: unknown): State {
   return {
     userName: str(v.userName, 60) || 'Student',
     theme: v.theme === 'dark' ? 'dark' : 'light',
+    lang: v.lang === 'nl' ? 'nl' : 'en',
     courses: list(v.courses, LIMITS.courses, parseCourse),
     events: list(v.events, LIMITS.events, parseEvent),
     tasks: list(v.tasks, LIMITS.tasks, parseTask),
@@ -169,21 +171,22 @@ export const seedState = (): State => parseState({});
 export const exportBackup = (state: State, now = new Date()): string =>
   JSON.stringify({ schemaVersion: SCHEMA_VERSION, exportedAt: now.toISOString(), data: state }, null, 2);
 
-export function importBackup(json: string): Result<State> {
-  if (json.length > MAX_BACKUP_BYTES) return { ok: false, error: 'Backup exceeds the 2 MB limit.' };
+export function importBackup(json: string, lang: Lang = 'en'): Result<State> {
+  const t = msg(lang).errors;
+  if (json.length > MAX_BACKUP_BYTES) return { ok: false, error: t.backupTooBig };
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);
   } catch {
-    return { ok: false, error: 'Backup is not valid JSON.' };
+    return { ok: false, error: t.backupJson };
   }
   const version = isObj(parsed) ? parsed.schemaVersion : undefined;
   if (typeof version === 'number' && version > SCHEMA_VERSION) {
-    return { ok: false, error: `Backup schemaVersion ${String(version)} is newer than this app. Update first.` };
+    return { ok: false, error: t.backupNewer(version) };
   }
   const data = isObj(parsed) && isObj(parsed.data) ? parsed.data : parsed;
   if (!isObj(data) || !Array.isArray(data.courses) || !Array.isArray(data.events) || !Array.isArray(data.tasks)) {
-    return { ok: false, error: 'Invalid backup: missing courses, events or tasks.' };
+    return { ok: false, error: t.backupShape };
   }
   return { ok: true, value: parseState(data) };
 }
