@@ -1,3 +1,5 @@
+import { msg, type Lang } from './i18n/index.ts';
+
 const pad = (n: number): string => String(n).padStart(2, '0');
 
 /** "HH:MM" to minutes since midnight. Callers pass validated times. */
@@ -27,10 +29,11 @@ export function daysUntil(date: string, now = new Date()): number {
   return Math.round(ms / 86_400_000);
 }
 
-export function relativeDay(date: string, now = new Date()): string {
+export function relativeDay(date: string, now = new Date(), lang: Lang = 'en'): string {
+  const t = msg(lang);
   const diff = daysUntil(date, now);
-  if (diff === 0) return 'Today';
-  if (diff === 1) return 'Tomorrow';
-  if (diff < 0) return `${String(-diff)}d late`;
-  return new Date(`${date}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  if (diff === 0) return t.day.today;
+  if (diff === 1) return t.day.tomorrow;
+  if (diff < 0) return t.day.late(-diff);
+  return new Date(`${date}T00:00:00`).toLocaleDateString(t.locale, { weekday: 'short', day: 'numeric', month: 'short' });
 }

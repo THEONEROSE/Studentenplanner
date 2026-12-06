@@ -1,6 +1,7 @@
 // AI Brief models. Three wire protocols cover every provider: Gemini, Anthropic, and the
 // OpenAI chat format (OpenAI, OpenRouter and Ollama all speak it).
 import { aiContext, localBrief } from './brief.ts';
+import { msg, type Messages } from './i18n/index.ts';
 import { isObj } from './state.ts';
 import type { State } from './types.ts';
 
@@ -33,10 +34,10 @@ const at = (v: unknown, ...path: (string | number)[]): unknown =>
   path.reduce<unknown>((o, k) => (isObj(o) || Array.isArray(o) ? (o as Record<string | number, unknown>)[k] : undefined), v);
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-async function post(url: string, headers: Record<string, string>, body: unknown, name: string): Promise<unknown> {
+async function post(url: string, headers: Record<string, string>, body: unknown, name: string, t: Messages['ai']): Promise<unknown> {
   const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
   const json: unknown = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(text(at(json, 'error', 'message')) || text(at(json, 'error')) || `${name} returned HTTP ${String(res.status)}.`);
+  if (!res.ok) throw new Error(text(at(json, 'error', 'message')) || text(at(json, 'error')) || t.httpError(name, res.status));
   return json;
 }
 
@@ -50,34 +51,35 @@ function ollamaBase(raw: string): string {
 }
 
 export async function askAI(prompt: string, state: State, keys: ApiKeys, now = new Date()): Promise<{ text: string; label: string }> {
+  const t = msg(state.lang).ai;
   const m = findModel(state.ai.modelId);
   const model = state.ai.customModel.trim() || m.model;
-  const label = state.ai.customModel.trim() ? `${m.label.split(' ')[0] ?? ''} · ${model}` : m.label;
+  const label = state.ai.customModel.trim() ? `${m.label.split(' ')[0] ?? ''} · ${model}` : (t.modelNames[m.id] ?? m.label);
   if (m.provider === 'local') return { text: localBrief(state, now), label };
   const key = m.provider === 'ollama' ? '' : (keys[m.provider]?.trim() ?? '');
-  if (m.provider !== 'ollama' && !key) throw new Error(`Add your ${m.label} API key in Model settings first.`);
+  if (m.provider !== 'ollama' && !key) throw new Error(t.needKey(m.label));
   const system = aiContext(state, now);
-  const user = prompt.trim().slice(0, 1000) || 'Give me my daily brief.';
+  const user = prompt.trim().slice(0, 1000) || t.defaultPrompt;
   const chat = { model, max_tokens: MAX_TOKENS, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] };
 
   switch (m.provider) {
     case 'gemini': {
       const body = { system_instruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { maxOutputTokens: MAX_TOKENS } };
-      const res = await post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { 'x-goog-api-key': key }, body, 'Gemini');
-      return { text: text(at(res, 'candidates', 0, 'content', 'parts', 0, 'text')) || `No answer (${text(at(res, 'promptFeedback', 'blockReason')) || 'empty response'}).`, label };
+      const res = await post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { 'x-goog-api-key': key }, body, 'Gemini', t);
+      return { text: text(at(res, 'candidates', 0, 'content', 'parts', 0, 'text')) || `${t.noAnswer} ${text(at(res, 'promptFeedback', 'blockReason'))}`.trim(), label };
     }
     case 'anthropic': {
       const headers = { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' };
-      const res = await post('https://api.anthropic.com/v1/messages', headers, { model, max_tokens: MAX_TOKENS, system, messages: [{ role: 'user', content: user }] }, 'Anthropic');
-      return { text: text(at(res, 'content', 0, 'text')) || 'No answer returned.', label };
+      const res = await post('https://api.anthropic.com/v1/messages', headers, { model, max_tokens: MAX_TOKENS, system, messages: [{ role: 'user', content: user }] }, 'Anthropic', t);
+      return { text: text(at(res, 'content', 0, 'text')) || t.noAnswer, label };
     }
     case 'openai':
     case 'openrouter':
     case 'ollama': {
       const url = m.provider === 'ollama' ? `${ollamaBase(state.ai.ollamaUrl)}/v1/chat/completions`
         : m.provider === 'openrouter' ? 'https://openrouter.ai/api/v1/chat/completions' : 'https://api.openai.com/v1/chat/completions';
-      const res = await post(url, key ? { Authorization: `Bearer ${key}` } : {}, chat, m.label);
-      return { text: text(at(res, 'choices', 0, 'message', 'content')) || 'No answer returned.', label };
+      const res = await post(url, key ? { Authorization: `Bearer ${key}` } : {}, chat, m.label, t);
+      return { text: text(at(res, 'choices', 0, 'message', 'content')) || t.noAnswer, label };
     }
   }
 }

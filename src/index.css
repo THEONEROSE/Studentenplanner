@@ -99,3 +99,10 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
 .row:first-child { border-top: 0; }
 }
+
+/* Tutorial: a card pinned to the bottom of the screen and an outline around the spot it explains. */
+.tour { position: fixed; z-index: 50; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(440px, calc(100vw - 32px));
+  box-shadow: 0 12px 40px -8px rgba(0, 0, 0, 0.35); border-color: var(--focus); }
+[data-tour-active] { outline: 3px solid var(--focus); outline-offset: 3px; scroll-margin-top: 16px; }
+/* Room to scroll the page's last section above the card. */
+body:has(.tour) { padding-bottom: 280px; }

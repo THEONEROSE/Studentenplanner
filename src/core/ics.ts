@@ -1,5 +1,6 @@
 // One iCalendar parser for every feed (MyTimetable, Canvas, rooster, Google, Outlook).
 // Per-source rules live in the switch at the bottom; everything else is shared.
+import { msg, type Lang } from './i18n/index.ts';
 import { addDays, addMinutes, clockTime, isoDate, toMinutes } from './time.ts';
 import type { AgendaEvent, Category, Course, Imported } from './types.ts';
 import { COLORS, type FeedKind } from './types.ts';
@@ -101,8 +102,8 @@ function occurrenceId(used: Set<string>, rawUid: string, start: IcsTime): string
   return id;
 }
 
-export function parseIcs(text: string, kind: FeedKind, now = new Date()): Imported & { skipped: number } {
-  if (!text.includes('BEGIN:VCALENDAR')) throw new Error('Input is not a valid iCalendar (.ics) feed.');
+export function parseIcs(text: string, kind: FeedKind, now = new Date(), lang: Lang = 'en'): Imported & { skipped: number } {
+  if (!text.includes('BEGIN:VCALENDAR')) throw new Error(msg(lang).errors.notIcs);
   const from = isoDate(addDays(now, -WINDOW_PAST_DAYS));
   const to = isoDate(addDays(now, WINDOW_FUTURE_DAYS));
   const courses = new Map<string, Course>();

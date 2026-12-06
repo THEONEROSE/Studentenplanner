@@ -5,8 +5,10 @@ Een snel, local-first agenda- en schooldashboard: lessen, tentamens, taken en ro
 ### Functies
 - **Home:** overlapdetectie (*clashes*), top-3 focustaken, vrije tijdsloten van vandaag en een overzicht van de komende 7 dagen.
 - **Agendasynchronisatie via `.ics`-links:** MyTimetable (UvA, VU, UU, Leiden, TU Delft, Erasmus, Radboud, HvA, HHs, UMC Utrecht), Canvas, PortaalvoorTalent / Eduarte / MyX, Google Calendar en Outlook / Teams. Links lopen via een proxy met domein-allowlist; Teams-links in de omschrijving worden een *Join*-knop.
-- **Studie & Vakken:** aftellen tot tentamens met leerstof-checklists, studienotities en vakken met gemiddelde en studiepunten.
+- **Studie & Vakken:** per tentamen een studieplan: welke onderwerpen je vandaag herhaalt, hoeveel per dag, en een studietechniek die past bij hoe dichtbij het tentamen is. Plus notities en vakken met gemiddelde en studiepunten.
 - **AI Brief:** werkt offline met een lokale samenvatting, of met Gemini, Claude, OpenAI, OpenRouter of een lokaal Ollama-model.
+- **Nederlands of Engels:** de hele site in één taal, wisselen met één knop. Nieuwe bezoekers krijgen de taal van hun browser.
+- **Uitleg:** een korte rondleiding bij het eerste bezoek laat zien wat je waar invult; later terug te halen met de knop Uitleg.
 - **Licht en donker:** één iOS-thema in twee standen.
 - **Privacy:** alle gegevens blijven in je browser, API-keys alleen per sessie, `.json`-back-up om tussen pc's te wisselen, installeerbaar als PWA.
 
