@@ -88,8 +88,11 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .tint-sky { background: var(--sky-bg); color: var(--sky); }
 .tint-lavender { background: var(--lavender-bg); color: var(--lavender); }
 
-.tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); }
-.tabs button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; border: 0; background: transparent;
+/* One row that scrolls sideways on narrow screens instead of wrapping into a block. */
+.tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--card); border: 1px solid var(--line);
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-padding-inline: 4px; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; border: 0; background: transparent;
   font-size: 14px; font-weight: 600; color: var(--ink-2); }
 .tabs button[aria-current='page'] { background: var(--accent); color: var(--accent-ink); }
 

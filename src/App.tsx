@@ -52,6 +52,12 @@ export function App() {
   const [keys, setKeys] = useState<ApiKeys>(readKeys);
   const [tab, setTab] = useState<Tab>('home');
   const initialFeeds = useRef(state.feeds);
+  const navRef = useRef<HTMLElement>(null);
+
+  // On narrow screens the tab row scrolls; keep the selected tab in view.
+  useEffect(() => {
+    navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [tab]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = state.theme;
@@ -96,10 +102,10 @@ export function App() {
 
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-6 sm:px-6">
-      <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
+      <header className="mb-4 flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <p className="muted text-sm font-semibold">{now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-          <h1 className="text-[32px] font-extrabold tracking-tight">
+          <h1 className="text-[26px] leading-tight font-extrabold tracking-tight sm:text-[32px]">
             {hour < 12 ? 'Morning' : hour < 18 ? 'Afternoon' : 'Evening'},{' '}
             <input
               aria-label="Your name" value={state.userName} maxLength={40} size={Math.max(4, state.userName.length)}
@@ -110,14 +116,15 @@ export function App() {
           </h1>
         </div>
         <button
-          type="button" className="btn btn-quiet" aria-pressed={state.theme === 'dark'}
+          type="button" className="btn btn-quiet shrink-0 max-sm:w-[38px] max-sm:px-0" aria-pressed={state.theme === 'dark'}
           onClick={() => { setState((s) => ({ ...s, theme: s.theme === 'dark' ? 'light' : 'dark' })); }}
         >
-          {state.theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />} {state.theme === 'dark' ? 'Light' : 'Dark'} mode
+          {state.theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+          <span className="max-sm:sr-only">{state.theme === 'dark' ? 'Light' : 'Dark'} mode</span>
         </button>
       </header>
 
-      <nav aria-label="Sections" className="tabs mb-5">
+      <nav aria-label="Sections" className="tabs mb-5" ref={navRef}>
         {TABS.map(({ id, label, Icon }) => (
           <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => { setTab(id); }}>
             <Icon size={15} /> {label}
