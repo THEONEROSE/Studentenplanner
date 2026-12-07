@@ -1,4 +1,5 @@
 import type { ReactNode, SyntheticEvent } from 'react';
+import { flushSync } from 'react-dom';
 import type { Lang, Messages } from '../core/i18n/index.ts';
 import type { CourseColor, State } from '../core/types.ts';
 
@@ -10,6 +11,16 @@ export interface ViewProps { state: State; update: Update; t: Messages; lang: La
 export const TINT: Record<CourseColor, string> = {
   indigo: 'tint-sky', sky: 'tint-sky', violet: 'tint-lavender', emerald: 'tint-mint', amber: 'tint-amber', rose: 'tint-rose',
 };
+
+/** Run a discrete UI change (tab switch, theme, ticking off a task) as a view transition so it animates
+ *  instead of snapping. Instant where the browser lacks the API or the user asks for reduced motion. */
+export function smooth(change: () => void): void {
+  if (!('startViewTransition' in document) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    change();
+    return;
+  }
+  document.startViewTransition(() => { flushSync(change); });
+}
 
 /** Uncontrolled form submit: hands over every text field, then clears the form. */
 export function onForm(handle: (fields: Record<string, string>) => void) {

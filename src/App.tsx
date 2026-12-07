@@ -1,11 +1,11 @@
-import { BookOpen, Calendar, CheckSquare, CircleHelp, GraduationCap, Home, Languages, Link2, Moon, Sparkles, Sun } from 'lucide-react';
+import { BookOpen, Calendar, CheckSquare, CircleHelp, GraduationCap, Home, Languages, Link2, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Toaster, toast } from 'sonner';
 import type { ApiKeys } from './core/ai.ts';
 import { msg, type Lang } from './core/i18n/index.ts';
 import { parseState, seedState } from './core/state.ts';
 import { fetchFeed } from './core/sync.ts';
-import type { State } from './core/types.ts';
+import { DARK_THEMES, type State, type Theme } from './core/types.ts';
 import { AIBriefView } from './components/AIBriefView.tsx';
 import { AgendaView } from './components/AgendaView.tsx';
 import { CoursesView } from './components/CoursesView.tsx';
@@ -14,7 +14,8 @@ import { StudyView } from './components/StudyView.tsx';
 import { SyncView } from './components/SyncView.tsx';
 import { TasksView } from './components/TasksView.tsx';
 import { Tour } from './components/Tour.tsx';
-import type { Tab } from './components/ui.tsx';
+import { ThemePicker } from './components/ThemePicker.tsx';
+import { smooth, type Tab } from './components/ui.tsx';
 
 const STORE_KEY = 'salah-personal-hq-v1';
 const KEYS_KEY = 'salah-hq-session-api-keys';
@@ -69,6 +70,8 @@ export function App() {
   const t = msg(LANG);
   const [keys, setKeys] = useState<ApiKeys>(readKeys);
   const [tab, setTab] = useState<Tab>('home');
+  const openTab = useCallback((id: Tab) => { smooth(() => { setTab(id); }); }, []);
+  const setTheme = (theme: Theme) => { smooth(() => { setState((s) => ({ ...s, theme })); }); };
   const initialFeeds = useRef(state.feeds);
 
   // Remember this site so "/" sends the student back here next time (read by functions/index.ts).
@@ -112,7 +115,7 @@ export function App() {
   const renderTab = (): ReactNode => {
     const props = { state, update: setState, t, lang: LANG };
     switch (tab) {
-      case 'home': return <HomeView {...props} onOpenSync={() => { setTab('sync'); }} />;
+      case 'home': return <HomeView {...props} onOpenSync={() => { openTab('sync'); }} />;
       case 'agenda': return <AgendaView {...props} />;
       case 'tasks': return <TasksView {...props} />;
       case 'study': return <StudyView {...props} />;
@@ -127,13 +130,13 @@ export function App() {
       <header className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="muted text-sm font-semibold">{now.toLocaleDateString(t.locale, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-          <h1 className="text-[26px] leading-tight font-extrabold tracking-tight sm:text-[32px]">
+          <h1 data-tour="name" className="text-[26px] leading-tight font-extrabold tracking-tight sm:text-[32px]">
             {t.app.greeting(hour)},{' '}
             <input
               aria-label={t.app.yourName} value={state.userName} maxLength={40} size={Math.max(4, state.userName.length)}
               onChange={(e) => { const userName = e.target.value; setState((s) => ({ ...s, userName })); }}
               onBlur={() => { setState((s) => ({ ...s, userName: s.userName.trim() || t.app.defaultName })); }}
-              className="border-0 bg-transparent p-0 font-extrabold outline-none"
+              className="name-input"
             />
           </h1>
         </div>
@@ -144,19 +147,13 @@ export function App() {
           <a className="btn btn-quiet max-sm:w-[38px] max-sm:px-0" href={`/${OTHER}/`} hrefLang={OTHER} title={t.app.languageLabel}>
             <Languages size={15} /><span className="max-sm:sr-only" lang={OTHER}>{t.app.language}</span>
           </a>
-          <button
-            type="button" className="btn btn-quiet max-sm:w-[38px] max-sm:px-0" aria-pressed={state.theme === 'dark'}
-            onClick={() => { setState((s) => ({ ...s, theme: s.theme === 'dark' ? 'light' : 'dark' })); }}
-          >
-            {state.theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-            <span className="max-sm:sr-only">{state.theme === 'dark' ? t.app.lightMode : t.app.darkMode}</span>
-          </button>
+          <ThemePicker theme={state.theme} setTheme={setTheme} t={t} />
         </div>
       </header>
 
       <nav aria-label={t.app.sections} className="tabs mb-5" ref={navRef}>
         {TABS.map(({ id, Icon }) => (
-          <button key={id} type="button" data-tour={`tab-${id}`} aria-current={tab === id ? 'page' : undefined} onClick={() => { setTab(id); }}>
+          <button key={id} type="button" data-tour={`tab-${id}`} aria-current={tab === id ? 'page' : undefined} onClick={() => { openTab(id); }}>
             <Icon size={15} /> {t.tabs[id]}
           </button>
         ))}
@@ -170,8 +167,8 @@ export function App() {
         <span>{t.app.savedLocally}</span>
         <button type="button" className="font-semibold underline" onClick={clearAll}>{t.app.clearAll}</button>
       </footer>
-      {tour !== null && <Tour t={t} index={tour} setIndex={setTour} openTab={setTab} close={closeTour} />}
-      <Toaster theme={state.theme} position="bottom-right" />
+      {tour !== null && <Tour t={t} index={tour} setIndex={setTour} openTab={openTab} close={closeTour} />}
+      <Toaster theme={DARK_THEMES.has(state.theme) ? 'dark' : 'light'} position="bottom-right" />
     </div>
   );
 }

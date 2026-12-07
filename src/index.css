@@ -2,7 +2,7 @@
 
 /* iOS system colours. Muted text and the filled-button blue are a shade darker than Apple's
    so small text passes WCAG AA (4.5:1) on cards and tints. */
-:root {
+:root, [data-theme='light'] {
   color-scheme: light;
   --bg: #f2f2f7;
   --card: #ffffff;
@@ -27,7 +27,7 @@
   --lavender: #3e3ca8;
 }
 
-[data-theme='dark'] {
+[data-theme='dark'], [data-theme='midnight'], [data-theme='espresso'] {
   color-scheme: dark;
   --bg: #000000;
   --card: #1c1c1e;
@@ -49,6 +49,38 @@
   --lavender-bg: rgba(94, 92, 230, 0.22);
   --lavender: #b8b6ff;
 }
+
+/* More themes: each starts from the light or dark palette above and changes surface and accent colours.
+   Accents carry white button text, so each is at least 4.5:1 against #fff. */
+[data-theme='ocean'] {
+  --bg: #e8f3f6; --subtle: #ddedf1; --line: rgba(0, 76, 99, 0.16);
+  --ink-2: #29434d; --muted: #4f626a; --accent: #00677f; --focus: #0a8db0; --sky: #00586c;
+}
+[data-theme='forest'] {
+  --bg: #edf3ec; --subtle: #e2ece0; --line: rgba(30, 70, 40, 0.16);
+  --ink-2: #2f4433; --muted: #55645a; --accent: #2b6a43; --focus: #3b8f5a; --sky: #24603c; --sky-bg: rgba(43, 106, 67, 0.12);
+}
+[data-theme='sunset'] {
+  --bg: #fbf0e9; --subtle: #f7e6dc; --line: rgba(120, 50, 20, 0.16);
+  --ink-2: #4c3428; --muted: #6c564b; --accent: #b4410f; --focus: #e0651f; --sky: #9a3a10; --sky-bg: rgba(180, 65, 15, 0.1);
+}
+[data-theme='lavender'] {
+  --bg: #f1eefa; --subtle: #e8e3f7; --line: rgba(70, 50, 140, 0.16);
+  --ink-2: #3b3456; --muted: #5d5873; --accent: #6232c8; --focus: #7c4dff; --sky: #4d2aa6; --sky-bg: rgba(98, 50, 200, 0.1);
+}
+[data-theme='midnight'] {
+  --bg: #0b1020; --card: #141b2e; --subtle: #1e2740; --line: rgba(120, 140, 190, 0.28);
+  --ink-2: #b4bdd6; --muted: #9aa3bd; --accent: #2a62d6; --focus: #5b8cff;
+}
+[data-theme='espresso'] {
+  --bg: #15100d; --card: #221a15; --subtle: #2f241d; --line: rgba(190, 150, 120, 0.25);
+  --ink-2: #d2c2b4; --muted: #b3a191; --accent: #9c4f22; --focus: #e08a4f; --sky: #f0b98c; --sky-bg: rgba(224, 138, 79, 0.18);
+}
+
+/* Smoothness: the scrollbar never pops in and out between tabs (that shifted the whole page sideways),
+   theme changes cross-fade through smooth() in ui.tsx. */
+html { scrollbar-gutter: stable; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
 body {
   margin: 0;
@@ -72,7 +104,7 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .muted { color: var(--muted); }
 .title { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 0 14px;
+.btn { transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 0 14px;
   border-radius: 999px; border: 0; background: var(--accent); color: var(--accent-ink); font-size: 14px; font-weight: 600; }
 .btn-quiet { background: var(--subtle); color: var(--ink); border: 1px solid var(--line); }
 .icon-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; border: 0; background: transparent; color: var(--muted); }
@@ -106,3 +138,37 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 [data-tour-active] { outline: 3px solid var(--focus); outline-offset: 3px; scroll-margin-top: 16px; }
 /* Room to scroll the page's last section above the card. */
 body:has(.tour) { padding-bottom: 280px; }
+
+/* Motion. Tab changes and task changes run as view transitions (see smooth() in ui.tsx):
+   the content fades and rises a little, the selected-tab pill slides to its new place. */
+@layer components {
+.btn:active:not(:disabled), .icon-btn:active, .tabs button:active { transform: scale(0.96); }
+.icon-btn, .tabs button { transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease; }
+.tabs button:not([aria-current='page']):hover { background: var(--subtle); }
+}
+.tabs button[aria-current='page'] { view-transition-name: tab-pill; }
+main { view-transition-name: tab-content; }
+::view-transition-group(tab-pill) { animation-duration: 0.28s; animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1); }
+::view-transition-old(tab-content) { animation: 0.12s ease-in both fade-out; }
+::view-transition-new(tab-content) { animation: 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s both rise-in; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.18s; }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  *, *::before, *::after { transition-duration: 0s !important; }
+}
+
+/* Theme menu. Swatches show each theme's page, card and accent colours. */
+.theme-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; width: 220px; padding: 6px; display: grid; gap: 2px;
+  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.3); animation: 0.16s ease-out both menu-in; }
+.theme-menu button { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: 10px; background: transparent;
+  font-size: 14px; font-weight: 600; color: var(--ink); }
+.theme-menu button:hover, .theme-menu button[aria-checked='true'] { background: var(--subtle); }
+.swatch { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
+.swatch > span { width: 12px; height: 12px; border-radius: 999px; background: var(--accent); box-shadow: 0 0 0 3px var(--card); }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+
+/* The name in the greeting is an input; the dotted underline shows it can be edited. */
+.name-input { border: 0; padding: 0; background: transparent; font-weight: 800; border-bottom: 2px dotted var(--line); border-radius: 0; }
+.name-input:hover { border-bottom-color: var(--muted); }

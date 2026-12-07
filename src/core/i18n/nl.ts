@@ -13,9 +13,12 @@ export const nl: Messages = {
   app: {
     greeting: (hour) => (hour < 12 ? 'Goedemorgen' : hour < 18 ? 'Goedemiddag' : 'Goedenavond'),
     yourName: 'Je naam', defaultName: 'Student', sections: 'Onderdelen',
-    darkMode: 'Donker', lightMode: 'Licht', language: 'English', languageLabel: 'Overschakelen naar Engels',
+    theme: 'Thema', language: 'English', languageLabel: 'Overschakelen naar Engels',
     tour: 'Uitleg', tourLabel: 'Laat zien hoe deze site werkt',
     savedLocally: 'Alleen opgeslagen in deze browser. Maak een back-up via Koppelen.', clearAll: 'Alle gegevens wissen', cleared: 'Alle lokale gegevens gewist',
+  },
+  themes: {
+    light: 'Licht', dark: 'Donker', ocean: 'Oceaan', forest: 'Bos', sunset: 'Zonsondergang', lavender: 'Lavendel', midnight: 'Middernacht', espresso: 'Koffie',
   },
   tabs: { home: 'Overzicht', agenda: 'Agenda', tasks: 'Taken', study: 'Studie', courses: 'Vakken', ai: 'AI-briefing', sync: 'Koppelen' },
   day: {
@@ -157,6 +160,7 @@ export const nl: Messages = {
     next: 'Volgende', back: 'Terug', skip: 'Overslaan', done: 'Aan de slag',
     steps: {
       welcome: ['Welkom bij StudentPlanner', 'Deze korte uitleg laat zien waar elk tabblad voor is en wat je waar invult. Alles wat je invoert blijft in deze browser; je hebt geen account nodig.'],
+      name: ['Je naam en kleuren', 'Klik bovenaan op "Student" naast de begroeting en typ je naam; die wordt meteen opgeslagen. Met de knop Thema ernaast kies je een van de acht kleurthema\'s.'],
       sync: ['1. Koppel je rooster', 'Begin bij Koppelen. Kies je instelling, plak de link uit "Agenda koppelen" in MyTimetable en druk op Koppelen. Canvas, je schoolrooster, Google en Outlook werken hetzelfde. Je lessen staan daarna overal en verversen zichzelf.'],
       home: ['2. Je dag', 'Overzicht laat zien wat er nu komt, overlappende afspraken, je focustaken, wat je vandaag herhaalt en je vrije tijd. Druk bij een vrij blok op Reserveren om het voor studeren vast te leggen.'],
       agenda: ['3. Alles in je agenda', 'De komende 14 dagen in één lijst. Voeg met het formulier dingen toe die niet in een gekoppelde agenda staan, zoals een werkdienst of een projectoverleg.'],
