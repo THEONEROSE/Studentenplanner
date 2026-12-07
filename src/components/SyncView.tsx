@@ -21,7 +21,7 @@ function toFeed(kind: FeedKind, raw: string, university: string, lang: Lang, t: 
   return url ? { ok: true, value: { kind, url } } : { ok: false, error: t.sync.needLink };
 }
 
-function FeedCard({ kind, state, update, t }: ViewProps & { kind: FeedKind }) {
+function FeedCard({ kind, state, update, t, lang }: ViewProps & { kind: FeedKind }) {
   const saved = state.feeds.find((f) => f.kind === kind);
   const [url, setUrl] = useState(saved?.url ?? '');
   const [uni, setUni] = useState(saved?.kind === 'mytimetable' ? saved.university : '');
@@ -29,14 +29,14 @@ function FeedCard({ kind, state, update, t }: ViewProps & { kind: FeedKind }) {
   const home = findUniversity(uni);
 
   const sync = async () => {
-    const feed = toFeed(kind, url, uni, state.lang, t);
+    const feed = toFeed(kind, url, uni, lang, t);
     if (!feed.ok) {
       setStatus({ busy: false, error: feed.error });
       return;
     }
     setStatus({ busy: true, error: '' });
     try {
-      update(await fetchFeed(feed.value, state.lang));
+      update(await fetchFeed(feed.value, lang));
       setUrl(feed.value.url);
       setStatus({ busy: false, error: '' });
       toast.success(t.sync.syncedToast(t.feeds[kind]));
@@ -57,7 +57,7 @@ function FeedCard({ kind, state, update, t }: ViewProps & { kind: FeedKind }) {
           <label className="label min-w-[12rem] flex-1">{t.sync.university}
             <select className="input" value={uni} onChange={(e) => { setUni(e.target.value); }}>
               <option value="">{t.sync.choose}</option>
-              {UNIVERSITIES.map((u) => <option key={u.id} value={u.id}>{uniName(u, state.lang)}</option>)}
+              {UNIVERSITIES.map((u) => <option key={u.id} value={u.id}>{uniName(u, lang)}</option>)}
             </select>
           </label>
           {home && <a className="btn btn-quiet" href={`https://${home.host}`} target="_blank" rel="noreferrer">{t.sync.openMyTimetable}</a>}
@@ -80,12 +80,12 @@ const readFile = (e: ChangeEvent<HTMLInputElement>): Promise<string> | null => {
   return file && file.size <= 5 * 1024 * 1024 ? file.text() : null;
 };
 
-export function SyncView({ state, update, t }: ViewProps) {
+export function SyncView({ state, update, t, lang }: ViewProps) {
   const [uploadKind, setUploadKind] = useState<FeedKind>('portaal');
 
   const uploadIcs = async (e: ChangeEvent<HTMLInputElement>) => {
     try {
-      const imported = parseIcs((await readFile(e)) ?? '', uploadKind, new Date(), state.lang);
+      const imported = parseIcs((await readFile(e)) ?? '', uploadKind, new Date(), lang);
       update((s) => applyImport(s, uploadKind, imported));
       toast.success(t.sync.imported(imported.events.length));
     } catch (err) {
@@ -93,7 +93,7 @@ export function SyncView({ state, update, t }: ViewProps) {
     }
   };
   const restore = async (e: ChangeEvent<HTMLInputElement>) => {
-    const r = importBackup((await readFile(e)) ?? '', state.lang);
+    const r = importBackup((await readFile(e)) ?? '', lang);
     if (r.ok) update(() => r.value);
     toast[r.ok ? 'success' : 'error'](r.ok ? t.sync.restored : r.error);
   };
@@ -107,7 +107,7 @@ export function SyncView({ state, update, t }: ViewProps) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      {KINDS.map((k) => <FeedCard key={k} kind={k} state={state} update={update} t={t} />)}
+      {KINDS.map((k) => <FeedCard key={k} kind={k} state={state} update={update} t={t} lang={lang} />)}
       <Section title={t.sync.files} tour="files">
         <div className="grid gap-3">
           <div className="flex flex-wrap items-end gap-2">

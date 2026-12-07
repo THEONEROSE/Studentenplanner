@@ -10,8 +10,12 @@ export function resolveSiteUrl(raw = process.env.SITE_URL ?? 'https://studentpla
 
 export const robotsTxt = (site: string): string => `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${site}/sitemap.xml\n`;
 
-export const sitemapXml = (site: string, lastmod = new Date().toISOString().slice(0, 10)): string =>
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${site}/</loc><lastmod>${lastmod}</lastmod></url>\n</urlset>\n`;
+/** Both language sites, each listing the other as its alternate. */
+export function sitemapXml(site: string, lastmod = new Date().toISOString().slice(0, 10)): string {
+  const alternates = ['en', 'nl'].map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${site}/${l}/"/>`).join('');
+  const urls = ['en', 'nl'].map((l) => `  <url><loc>${site}/${l}/</loc><lastmod>${lastmod}</lastmod>${alternates}</url>`).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`;
+}
 
 export function seoPlugin(): Plugin {
   const site = resolveSiteUrl();

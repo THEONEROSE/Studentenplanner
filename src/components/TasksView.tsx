@@ -10,7 +10,7 @@ const FILTERS = { open: (t: Task) => !t.done, locked: (t: Task) => t.lockIn && !
 type Filter = keyof typeof FILTERS;
 const FILTER_NAMES: readonly Filter[] = ['open', 'locked', 'done', 'all'];
 
-export function TasksView({ state, update, t }: ViewProps) {
+export function TasksView({ state, update, t, lang }: ViewProps) {
   const [filter, setFilter] = useState<Filter>('open');
   const [course, setCourse] = useState('');
   const tasks = state.tasks
@@ -40,7 +40,7 @@ export function TasksView({ state, update, t }: ViewProps) {
           </div>
         }
       >
-        <ul>{tasks.map((x) => <TaskRow key={x.id} task={x} events={state.events} update={update} t={t} lang={state.lang} />)}</ul>
+        <ul>{tasks.map((x) => <TaskRow key={x.id} task={x} events={state.events} update={update} t={t} lang={lang} />)}</ul>
         {tasks.length === 0 && <Empty>{t.task.empty}</Empty>}
       </Section>
       <Section title={t.task.newTask} tour="new-task">

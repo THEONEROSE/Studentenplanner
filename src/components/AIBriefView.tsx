@@ -7,7 +7,7 @@ import { Empty, Section, onForm, type ViewProps } from './ui.tsx';
 /** Answers use **bold** for emphasis; render just that, everything else stays plain text. */
 const Rich = ({ text }: { text: string }) => <>{text.split(/\*\*([^*]+)\*\*/g).map((part, i) => (i % 2 === 1 ? <strong key={i}>{part}</strong> : part))}</>;
 
-export function AIBriefView({ state, update, t, keys, setKeys }: ViewProps & { keys: ApiKeys; setKeys: (k: ApiKeys) => void }) {
+export function AIBriefView({ state, update, t, lang, keys, setKeys }: ViewProps & { keys: ApiKeys; setKeys: (k: ApiKeys) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const model = findModel(state.ai.modelId);
@@ -17,7 +17,7 @@ export function AIBriefView({ state, update, t, keys, setKeys }: ViewProps & { k
     setBusy(true);
     setError('');
     try {
-      const answer = await askAI(prompt, state, keys);
+      const answer = await askAI(prompt, state, keys, lang);
       const timestamp = clockTime(new Date());
       const pair: ChatMessage[] = [
         { id: crypto.randomUUID(), role: 'user', content: prompt || t.ai.dailyBrief, timestamp },

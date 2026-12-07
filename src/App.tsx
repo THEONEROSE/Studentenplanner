@@ -2,7 +2,7 @@ import { BookOpen, Calendar, CheckSquare, CircleHelp, GraduationCap, Home, Langu
 import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Toaster, toast } from 'sonner';
 import type { ApiKeys } from './core/ai.ts';
-import { msg } from './core/i18n/index.ts';
+import { msg, type Lang } from './core/i18n/index.ts';
 import { parseState, seedState } from './core/state.ts';
 import { fetchFeed } from './core/sync.ts';
 import type { State } from './core/types.ts';
@@ -45,13 +45,16 @@ function readKeys(): ApiKeys {
   return keys;
 }
 
-/** Saved state, or for a first visit the browser's language and the system's light/dark setting. */
+/** The site you are on sets the language: /nl/ is Dutch, /en/ is English (see the <html lang> in each page). */
+const LANG: Lang = document.documentElement.lang === 'nl' ? 'nl' : 'en';
+const OTHER: Lang = LANG === 'nl' ? 'en' : 'nl';
+
+/** Saved state, or for a first visit the system's light/dark setting. */
 function initialState(): State {
   const saved = readJson(localStorage, STORE_KEY);
   if (saved !== null) return parseState(saved);
   return {
     ...seedState(),
-    lang: navigator.language.toLowerCase().startsWith('nl') ? 'nl' : 'en',
     theme: window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
   };
 }
@@ -63,10 +66,13 @@ export function App() {
     setTour(null);
     try { localStorage.setItem(TOUR_KEY, '1'); } catch { /* shows again next visit */ }
   }, []);
-  const t = msg(state.lang);
+  const t = msg(LANG);
   const [keys, setKeys] = useState<ApiKeys>(readKeys);
   const [tab, setTab] = useState<Tab>('home');
-  const initialFeeds = useRef({ feeds: state.feeds, lang: state.lang });
+  const initialFeeds = useRef(state.feeds);
+
+  // Remember this site so "/" sends the student back here next time (read by functions/index.ts).
+  useEffect(() => { document.cookie = `lang=${LANG}; path=/; max-age=31536000; samesite=lax`; }, []);
   const navRef = useRef<HTMLElement>(null);
 
   // On narrow screens the tab row scrolls; keep the selected tab in view.
@@ -76,7 +82,6 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = state.theme;
-    document.documentElement.lang = state.lang;
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify(state));
     } catch { /* storage full or blocked: keep working in memory */ }
@@ -90,22 +95,22 @@ export function App() {
 
   // Refresh saved feeds once on open, at most every 6 hours. Failures stay silent; Sync shows errors.
   useEffect(() => {
-    const { feeds, lang } = initialFeeds.current;
+    const feeds = initialFeeds.current;
     if (Date.now() - Number(localStorage.getItem(AUTOSYNC_KEY) ?? 0) < AUTOSYNC_MS || feeds.length === 0) return;
     localStorage.setItem(AUTOSYNC_KEY, String(Date.now()));
-    for (const feed of feeds) void fetchFeed(feed, lang).then(setState, () => undefined);
+    for (const feed of feeds) void fetchFeed(feed, LANG).then(setState, () => undefined);
   }, []);
 
   const now = new Date();
   const hour = now.getHours();
   const clearAll = () => {
     const snapshot = state;
-    setState({ ...seedState(), userName: state.userName, theme: state.theme, lang: state.lang, ai: state.ai });
+    setState({ ...seedState(), userName: state.userName, theme: state.theme, ai: state.ai });
     toast(t.app.cleared, { action: { label: t.common.undo, onClick: () => { setState(snapshot); } }, duration: 8000 });
   };
 
   const renderTab = (): ReactNode => {
-    const props = { state, update: setState, t };
+    const props = { state, update: setState, t, lang: LANG };
     switch (tab) {
       case 'home': return <HomeView {...props} onOpenSync={() => { setTab('sync'); }} />;
       case 'agenda': return <AgendaView {...props} />;
@@ -136,10 +141,9 @@ export function App() {
           <button type="button" className="btn btn-quiet max-sm:w-[38px] max-sm:px-0" onClick={() => { setTour(0); }} title={t.app.tourLabel}>
             <CircleHelp size={15} /><span className="max-sm:sr-only">{t.app.tour}</span>
           </button>
-          <button type="button" className="btn btn-quiet max-sm:w-[38px] max-sm:px-0" title={t.app.languageLabel}
-            onClick={() => { setState((s) => ({ ...s, lang: s.lang === 'nl' ? 'en' : 'nl' })); }}>
-            <Languages size={15} /><span className="max-sm:sr-only" lang={state.lang === 'nl' ? 'en' : 'nl'}>{t.app.language}</span>
-          </button>
+          <a className="btn btn-quiet max-sm:w-[38px] max-sm:px-0" href={`/${OTHER}/`} hrefLang={OTHER} title={t.app.languageLabel}>
+            <Languages size={15} /><span className="max-sm:sr-only" lang={OTHER}>{t.app.language}</span>
+          </a>
           <button
             type="button" className="btn btn-quiet max-sm:w-[38px] max-sm:px-0" aria-pressed={state.theme === 'dark'}
             onClick={() => { setState((s) => ({ ...s, theme: s.theme === 'dark' ? 'light' : 'dark' })); }}

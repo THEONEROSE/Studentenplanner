@@ -6,7 +6,7 @@ import { addDays, isoDate, relativeDay } from '../core/time.ts';
 import { CATEGORIES } from '../core/types.ts';
 import { Empty, Section, TINT, onForm, type ViewProps } from './ui.tsx';
 
-export function AgendaView({ state, update, t }: ViewProps) {
+export function AgendaView({ state, update, t, lang }: ViewProps) {
   const now = new Date();
   const days = Array.from({ length: 14 }, (_, i) => isoDate(addDays(now, i)));
   const { ids: clashing } = detectClashes(state.events);
@@ -30,7 +30,7 @@ export function AgendaView({ state, update, t }: ViewProps) {
           const events = state.events.filter((e) => e.date === d).sort((a, b) => a.startTime.localeCompare(b.startTime));
           return events.length > 0 && (
             <div key={d} className="mb-3">
-              <h3 className="text-sm font-bold">{relativeDay(d, now, state.lang)}</h3>
+              <h3 className="text-sm font-bold">{relativeDay(d, now, lang)}</h3>
               <ul>
                 {events.map((e) => {
                   const c = course(e.courseId);

@@ -154,7 +154,6 @@ export function parseState(raw: unknown): State {
   return {
     userName: str(v.userName, 60) || 'Student',
     theme: v.theme === 'dark' ? 'dark' : 'light',
-    lang: v.lang === 'nl' ? 'nl' : 'en',
     courses: list(v.courses, LIMITS.courses, parseCourse),
     events: list(v.events, LIMITS.events, parseEvent),
     tasks: list(v.tasks, LIMITS.tasks, parseTask),

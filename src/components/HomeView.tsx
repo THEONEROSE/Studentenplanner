@@ -40,9 +40,9 @@ export function TaskRow({ task, events, update, t, lang }: { task: Task; events:
 const nextUp = (s: State, now: Date) =>
   s.events.filter((e) => e.date === isoDate(now) && e.endTime > clockTime(now)).sort((a, b) => a.startTime.localeCompare(b.startTime))[0];
 
-export function HomeView({ state, update, t, onOpenSync }: ViewProps & { onOpenSync: () => void }) {
+export function HomeView({ state, update, t, lang, onOpenSync }: ViewProps & { onOpenSync: () => void }) {
   const now = new Date();
-  const day = (d: string) => relativeDay(d, now, state.lang);
+  const day = (d: string) => relativeDay(d, now, lang);
   const exam = nextExam(state.exams, now);
   const today = isoDate(now);
   const { clashes } = detectClashes(state.events.filter((e) => e.date >= today));
@@ -79,7 +79,7 @@ export function HomeView({ state, update, t, onOpenSync }: ViewProps & { onOpenS
           ))}
         </Section>
         <Section title={t.home.focus}>
-          <ul>{focus.map((x) => <TaskRow key={x.id} task={x} events={state.events} update={update} t={t} lang={state.lang} />)}</ul>
+          <ul>{focus.map((x) => <TaskRow key={x.id} task={x} events={state.events} update={update} t={t} lang={lang} />)}</ul>
           {focus.length === 0 && <Empty>{t.home.noFocus}</Empty>}
           <form onSubmit={addTask} className="mt-2 flex gap-2">
             <input name="title" required maxLength={140} placeholder={t.home.addToday} aria-label={t.home.newToday} className="input" />
@@ -90,7 +90,7 @@ export function HomeView({ state, update, t, onOpenSync }: ViewProps & { onOpenS
       <div className="grid content-start gap-4">
         {exam && (
           <Section title={t.study.planTitle}>
-            <StudyPlanCard exam={exam} state={state} update={update} t={t} compact />
+            <StudyPlanCard exam={exam} state={state} update={update} t={t} lang={lang} compact />
           </Section>
         )}
         <Section title={t.home.free}>

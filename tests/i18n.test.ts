@@ -24,8 +24,8 @@ test('study plan: spreads open topics so the last day is free for review', () =>
 });
 
 test('i18n: the Dutch brief has no English labels and names today\'s topics', () => {
-  const s: State = { ...seedState(), lang: 'nl', userName: 'Sam', exams: [exam('2026-12-12', ['H1', 'H2', 'H3'])] };
-  const text = localBrief(s, NOW);
+  const s: State = { ...seedState(), userName: 'Sam', exams: [exam('2026-12-12', ['H1', 'H2', 'H3'])] };
+  const text = localBrief(s, NOW, 'nl');
   assert.match(text, /Dagoverzicht voor Sam/);
   assert.match(text, /Herhaal vandaag:\*\* H1/);
   assert.match(text, /Tip:\*\* /);
