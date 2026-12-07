@@ -2,7 +2,9 @@ export const EVENT_SOURCES = ['manual', 'google', 'outlook', 'portaal', 'canvas'
 export const CATEGORIES = ['class', 'study', 'deadline', 'personal', 'work'] as const;
 export const PRIORITIES = ['high', 'medium', 'low'] as const;
 export const COLORS = ['indigo', 'violet', 'emerald', 'amber', 'rose', 'sky'] as const;
-export const THEMES = ['light', 'dark'] as const;
+export const THEMES = ['light', 'dark', 'ocean', 'forest', 'sunset', 'lavender', 'midnight', 'espresso'] as const;
+/** Themes built on the dark palette (dark UI chrome, dark toasts). */
+export const DARK_THEMES: ReadonlySet<string> = new Set(['dark', 'midnight', 'espresso']);
 
 export type EventSource = (typeof EVENT_SOURCES)[number];
 export type Category = (typeof CATEGORIES)[number];

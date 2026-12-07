@@ -7,10 +7,10 @@ import type { Lang, Messages } from '../core/i18n/index.ts';
 import { nextExam } from '../core/study.ts';
 import type { AgendaEvent, State, Task } from '../core/types.ts';
 import { StudyPlanCard } from './StudyPlanCard.tsx';
-import { Empty, Section, onForm, type Update, type ViewProps } from './ui.tsx';
+import { Empty, Section, onForm, smooth, type Update, type ViewProps } from './ui.tsx';
 
 export function TaskRow({ task, events, update, t, lang }: { task: Task; events: readonly AgendaEvent[]; update: Update; t: Messages; lang: Lang }) {
-  const set = (fn: (t: Task) => Task | null) => { update((s) => ({ ...s, tasks: s.tasks.flatMap((t) => (t.id === task.id ? (fn(t) ?? []) : [t])) })); };
+  const set = (fn: (t: Task) => Task | null) => { smooth(() => { update((s) => ({ ...s, tasks: s.tasks.flatMap((t) => (t.id === task.id ? (fn(t) ?? []) : [t])) })); }); };
   const plan = () => {
     const slot = scheduleTask(events, task);
     if (!slot) {

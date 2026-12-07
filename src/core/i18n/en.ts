@@ -1,5 +1,5 @@
 // English UI text. nl.ts must provide every key with the same shape (checked by the type).
-import type { Category, CourseColor, FeedKind, Priority } from '../types.ts';
+import type { Category, CourseColor, FeedKind, Priority, Theme } from '../types.ts';
 import type { StudyPhase } from '../study.ts';
 
 const s = (n: number, one: string, many: string): string => `${String(n)} ${n === 1 ? one : many}`;
@@ -19,10 +19,13 @@ export const en = {
   app: {
     greeting: (hour: number): string => (hour < 12 ? 'Morning' : hour < 18 ? 'Afternoon' : 'Evening'),
     yourName: 'Your name', defaultName: 'Student', sections: 'Sections',
-    darkMode: 'Dark mode', lightMode: 'Light mode', language: 'Nederlands', languageLabel: 'Switch to Dutch',
+    theme: 'Theme', language: 'Nederlands', languageLabel: 'Switch to Dutch',
     tour: 'Tour', tourLabel: 'Show how this site works',
     savedLocally: 'Saved only in this browser. Back up from Sync.', clearAll: 'Clear all data', cleared: 'All local data cleared',
   },
+  themes: {
+    light: 'Light', dark: 'Dark', ocean: 'Ocean', forest: 'Forest', sunset: 'Sunset', lavender: 'Lavender', midnight: 'Midnight', espresso: 'Coffee',
+  } satisfies Record<Theme, string>,
   tabs: { home: 'Home', agenda: 'Agenda', tasks: 'Tasks', study: 'Study', courses: 'Courses', ai: 'AI Brief', sync: 'Sync' },
   day: {
     today: 'Today', tomorrow: 'Tomorrow', late: (n: number) => `${String(n)}d late`,
@@ -165,6 +168,7 @@ export const en = {
     next: 'Next', back: 'Back', skip: 'Skip', done: 'Start planning',
     steps: {
       welcome: ['Welcome to StudentPlanner', 'This short tour shows what each tab is for and where to put things. Everything you enter stays in this browser; there is no account.'],
+      name: ['Your name and colours', 'Click on "Student" next to the greeting at the top and type your name; it is saved straight away. With the Theme button next to it you choose one of eight colour themes.'],
       sync: ['1. Connect your timetable', 'Start in Sync. Choose your university, paste the link from "Connect calendar" in MyTimetable and press Sync. Canvas, your school timetable, Google and Outlook work the same way. Your lessons then show up everywhere and refresh by themselves.'],
       home: ['2. Your day', 'Home shows what is next, clashes between events, your focus tasks, what to revise today and your free time. Press Block on a free slot to reserve it for studying.'],
       agenda: ['3. Everything on your calendar', 'The next 14 days in one list. Use the form to add things that are not in a synced calendar, like a work shift or a project meeting.'],

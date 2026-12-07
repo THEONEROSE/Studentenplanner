@@ -9,6 +9,7 @@ interface TourStep { step: Step; tab: Tab; target?: string }
 const WELCOME: TourStep = { step: 'welcome', tab: 'home' };
 const STEPS: readonly TourStep[] = [
   WELCOME,
+  { step: 'name', tab: 'home', target: 'name' },
   { step: 'sync', tab: 'sync', target: 'mytimetable' },
   { step: 'home', tab: 'home', target: 'tab-home' },
   { step: 'agenda', tab: 'agenda', target: 'add-event' },

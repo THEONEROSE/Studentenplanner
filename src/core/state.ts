@@ -4,7 +4,7 @@ import { findUniversity } from './mytimetable.ts';
 import { addMinutes, toMinutes } from './time.ts';
 import { msg, type Lang } from './i18n/index.ts';
 import {
-  CATEGORIES, COLORS, EVENT_SOURCES, PRIORITIES,
+  CATEGORIES, COLORS, EVENT_SOURCES, PRIORITIES, THEMES,
   type AgendaEvent, type ChatMessage, type Course, type Exam, type Feed, type Note, type Result, type State, type Task,
 } from './types.ts';
 
@@ -153,7 +153,7 @@ export function parseState(raw: unknown): State {
   const ai = isObj(v.ai) ? v.ai : {};
   return {
     userName: str(v.userName, 60) || 'Student',
-    theme: v.theme === 'dark' ? 'dark' : 'light',
+    theme: oneOf(v.theme, THEMES, 'light'),
     courses: list(v.courses, LIMITS.courses, parseCourse),
     events: list(v.events, LIMITS.events, parseEvent),
     tasks: list(v.tasks, LIMITS.tasks, parseTask),
