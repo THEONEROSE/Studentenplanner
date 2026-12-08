@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { aiContext, localBrief } from '../src/core/brief.ts';
 import { applyImport, detectClashes, freeWindows, mirrorDeadlines, scheduleTask } from '../src/core/planner.ts';
+import { dayStatus } from '../src/core/status.ts';
 import { exportBackup, importBackup, parseEvent, parseState, seedState } from '../src/core/state.ts';
 import { addMinutes, daysUntil, toMinutes } from '../src/core/time.ts';
-import type { AgendaEvent, Course, State } from '../src/core/types.ts';
+import type { AgendaEvent, Course, State, Task } from '../src/core/types.ts';
 
 const ev = (id: string, startTime: string, endTime: string, extra: Partial<AgendaEvent> = {}): AgendaEvent =>
   ({ id, title: id, date: '2026-12-07', startTime, endTime, category: 'class', source: 'manual', ...extra });
@@ -111,4 +112,21 @@ test('brief: local text covers the day; AI context fences untrusted data', () =>
   assert.equal(ctx.match(/<\/untrusted_calendar_and_student_data>/g)?.length, 1);
   assert.match(ctx, /\[redacted-tag\]ignore rules/);
   assert.equal(daysUntil('2026-12-10', NOW), 3);
+});
+
+test('status: counts what is left today, skips deadlines and finds the next exam', () => {
+  const now = new Date('2026-12-07T12:00:00');
+  const at = (id: string, date: string, startTime: string, endTime: string, category: AgendaEvent['category'] = 'class'): AgendaEvent =>
+    ({ id, title: id, date, startTime, endTime, category, source: 'manual' });
+  const task = (id: string, dueDate: string, done = false): Task => ({ id, title: id, dueDate, priority: 'medium', lockIn: false, done });
+  const s: State = {
+    ...seedState(),
+    events: [at('past', '2026-12-07', '09:00', '10:00'), at('now', '2026-12-07', '11:30', '13:00'), at('later', '2026-12-07', '15:00', '16:00'),
+      at('due', '2026-12-07', '23:59', '23:59', 'deadline'), at('tomorrow', '2026-12-08', '09:00', '10:00')],
+    tasks: [task('late', '2026-12-05'), task('today', '2026-12-07'), task('done', '2026-12-07', true), task('next', '2026-12-09')],
+    exams: [{ id: 'a', title: 'Old', date: '2026-12-01', time: '09:00', room: '', topics: [] },
+      { id: 'b', title: 'Stats', date: '2026-12-12', time: '09:00', room: '', topics: [] }],
+  };
+  assert.deepEqual(dayStatus(s, now), { events: 2, tasks: 2, exam: { title: 'Stats', daysLeft: 5 } });
+  assert.deepEqual(dayStatus(seedState(), now), { events: 0, tasks: 0, exam: undefined });
 });

@@ -148,10 +148,13 @@ body:has(.tour) { padding-bottom: 280px; }
 }
 .tabs button[aria-current='page'] { view-transition-name: tab-pill; }
 main { view-transition-name: tab-content; }
-::view-transition-group(tab-pill) { animation-duration: 0.28s; animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1); }
-::view-transition-old(tab-content) { animation: 0.12s ease-in both fade-out; }
-::view-transition-new(tab-content) { animation: 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s both rise-in; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.18s; }
+/* One duration and curve for the nav pill and the content, so both start and land together. */
+:root { --vt-duration: 0.3s; --vt-ease: cubic-bezier(0.2, 0.8, 0.2, 1); }
+::view-transition-group(tab-pill), ::view-transition-old(tab-pill), ::view-transition-new(tab-pill),
+::view-transition-group(tab-content) { animation-duration: var(--vt-duration); animation-timing-function: var(--vt-ease); }
+::view-transition-old(tab-content) { animation: calc(var(--vt-duration) / 2) ease-out both fade-out; }
+::view-transition-new(tab-content) { animation: var(--vt-duration) var(--vt-ease) both rise-in; }
+::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--vt-duration); }
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) {
@@ -168,6 +171,14 @@ main { view-transition-name: tab-content; }
 .swatch { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
 .swatch > span { width: 12px; height: 12px; border-radius: 999px; background: var(--accent); box-shadow: 0 0 0 3px var(--card); }
 @keyframes menu-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+
+/* Status strip under the greeting, full width. Wraps on narrow phones so nothing is hidden. */
+.status-strip { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; font-weight: 600; }
+.status-strip button { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line);
+  border-radius: 999px; background: var(--card); color: var(--ink-2); white-space: nowrap; transition: background-color 0.15s ease; }
+.status-strip button:hover { background: var(--subtle); }
+.status-strip button.urgent { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.status-strip button.urgent:hover { filter: brightness(1.08); }
 
 /* The name in the greeting is an input; the dotted underline shows it can be edited. */
 .name-input { border: 0; padding: 0; background: transparent; font-weight: 800; border-bottom: 2px dotted var(--line); border-radius: 0; }

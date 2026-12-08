@@ -17,6 +17,13 @@ export const nl: Messages = {
     tour: 'Uitleg', tourLabel: 'Laat zien hoe deze site werkt',
     savedLocally: 'Alleen opgeslagen in deze browser. Maak een back-up via Koppelen.', clearAll: 'Alle gegevens wissen', cleared: 'Alle lokale gegevens gewist',
   },
+  status: {
+    label: 'Vandaag in het kort',
+    events: (n) => (n === 1 ? 'nog 1 afspraak' : `nog ${String(n)} afspraken`),
+    tasks: (n) => (n === 1 ? '1 taak voor vandaag' : `${String(n)} taken voor vandaag`),
+    exam: (title, when) => `${title} ${when}`,
+    clear: 'Niets meer voor vandaag',
+  },
   themes: {
     light: 'Licht', dark: 'Donker', ocean: 'Oceaan', forest: 'Bos', sunset: 'Zonsondergang', lavender: 'Lavendel', midnight: 'Middernacht', espresso: 'Koffie',
   },

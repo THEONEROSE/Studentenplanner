@@ -9,6 +9,7 @@ Een snel, local-first agenda- en schooldashboard: lessen, tentamens, taken en ro
 - **AI Brief:** werkt offline met een lokale samenvatting, of met Gemini, Claude, OpenAI, OpenRouter of een lokaal Ollama-model.
 - **Twee aparte sites:** volledig Nederlands op `/nl/`, volledig Engels op `/en/`. Wie naar `/` gaat, komt op de site die hij het laatst gebruikte, anders op de taal van zijn browser. Je gegevens zijn op beide sites hetzelfde.
 - **Uitleg:** een korte rondleiding bij het eerste bezoek laat zien wat je waar invult; later terug te halen met de knop Uitleg.
+- **Dagstatus:** onder de begroeting staat wat er vandaag nog over is (afspraken, taken) en het volgende tentamen; elk onderdeel opent het juiste tabblad.
 - **Acht thema's:** Licht, Donker, Oceaan, Bos, Zonsondergang, Lavendel, Middernacht en Koffie, te kiezen via de Thema-knop. Tabwissels en afvinken lopen via de View Transitions API, behalve bij `prefers-reduced-motion`.
 - **Privacy:** alle gegevens blijven in je browser, API-keys alleen per sessie, `.json`-back-up om tussen pc's te wisselen, installeerbaar als PWA.
 

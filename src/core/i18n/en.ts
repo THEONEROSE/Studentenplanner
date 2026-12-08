@@ -23,6 +23,13 @@ export const en = {
     tour: 'Tour', tourLabel: 'Show how this site works',
     savedLocally: 'Saved only in this browser. Back up from Sync.', clearAll: 'Clear all data', cleared: 'All local data cleared',
   },
+  status: {
+    label: 'Today at a glance',
+    events: (n: number) => (n === 1 ? '1 event left' : `${String(n)} events left`),
+    tasks: (n: number) => (n === 1 ? '1 task due' : `${String(n)} tasks due`),
+    exam: (title: string, when: string) => `${title} ${when}`,
+    clear: 'Nothing left for today',
+  },
   themes: {
     light: 'Light', dark: 'Dark', ocean: 'Ocean', forest: 'Forest', sunset: 'Sunset', lavender: 'Lavender', midnight: 'Midnight', espresso: 'Coffee',
   } satisfies Record<Theme, string>,
