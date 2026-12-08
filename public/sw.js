@@ -1,5 +1,5 @@
 // Bump the version when the app shell changes shape; activate deletes every other cache.
-const CACHE_NAME = 'studentplanner-v5';
+const CACHE_NAME = 'studentplanner-v6';
 const APP_SHELL = ['/nl/', '/en/', '/nl.webmanifest', '/en.webmanifest', '/theme.js', '/icon.svg', '/icon-192.png', '/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {

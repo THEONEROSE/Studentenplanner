@@ -14,6 +14,7 @@ import { StudyView } from './components/StudyView.tsx';
 import { SyncView } from './components/SyncView.tsx';
 import { TasksView } from './components/TasksView.tsx';
 import { Tour } from './components/Tour.tsx';
+import { StatusStrip } from './components/StatusStrip.tsx';
 import { ThemePicker } from './components/ThemePicker.tsx';
 import { smooth, type Tab } from './components/ui.tsx';
 
@@ -127,28 +128,31 @@ export function App() {
 
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-6 sm:px-6">
-      <header className="mb-4 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="muted text-sm font-semibold">{now.toLocaleDateString(t.locale, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-          <h1 data-tour="name" className="text-[26px] leading-tight font-extrabold tracking-tight sm:text-[32px]">
-            {t.app.greeting(hour)},{' '}
-            <input
-              aria-label={t.app.yourName} value={state.userName} maxLength={40} size={Math.max(4, state.userName.length)}
-              onChange={(e) => { const userName = e.target.value; setState((s) => ({ ...s, userName })); }}
-              onBlur={() => { setState((s) => ({ ...s, userName: s.userName.trim() || t.app.defaultName })); }}
-              className="name-input"
-            />
-          </h1>
+      <header className="mb-4">
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="muted text-sm font-semibold">{now.toLocaleDateString(t.locale, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+            <h1 data-tour="name" className="text-[26px] leading-tight font-extrabold tracking-tight sm:text-[32px]">
+              {t.app.greeting(hour)},{' '}
+              <input
+                aria-label={t.app.yourName} value={state.userName} maxLength={40} size={Math.max(4, state.userName.length)}
+                onChange={(e) => { const userName = e.target.value; setState((s) => ({ ...s, userName })); }}
+                onBlur={() => { setState((s) => ({ ...s, userName: s.userName.trim() || t.app.defaultName })); }}
+                className="name-input"
+              />
+            </h1>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <button type="button" className="btn btn-quiet max-sm:w-[38px] max-sm:px-0" onClick={() => { setTour(0); }} title={t.app.tourLabel}>
+              <CircleHelp size={15} /><span className="max-sm:sr-only">{t.app.tour}</span>
+            </button>
+            <a className="btn btn-quiet max-sm:w-[38px] max-sm:px-0" href={`/${OTHER}/`} hrefLang={OTHER} title={t.app.languageLabel}>
+              <Languages size={15} /><span className="max-sm:sr-only" lang={OTHER}>{t.app.language}</span>
+            </a>
+            <ThemePicker theme={state.theme} setTheme={setTheme} t={t} />
+          </div>
         </div>
-        <div className="flex shrink-0 gap-2">
-          <button type="button" className="btn btn-quiet max-sm:w-[38px] max-sm:px-0" onClick={() => { setTour(0); }} title={t.app.tourLabel}>
-            <CircleHelp size={15} /><span className="max-sm:sr-only">{t.app.tour}</span>
-          </button>
-          <a className="btn btn-quiet max-sm:w-[38px] max-sm:px-0" href={`/${OTHER}/`} hrefLang={OTHER} title={t.app.languageLabel}>
-            <Languages size={15} /><span className="max-sm:sr-only" lang={OTHER}>{t.app.language}</span>
-          </a>
-          <ThemePicker theme={state.theme} setTheme={setTheme} t={t} />
-        </div>
+        <StatusStrip state={state} t={t} openTab={openTab} />
       </header>
 
       <nav aria-label={t.app.sections} className="tabs mb-5" ref={navRef}>

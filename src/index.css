@@ -172,6 +172,14 @@ main { view-transition-name: tab-content; }
 .swatch > span { width: 12px; height: 12px; border-radius: 999px; background: var(--accent); box-shadow: 0 0 0 3px var(--card); }
 @keyframes menu-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
 
+/* Status strip under the greeting, full width. Wraps on narrow phones so nothing is hidden. */
+.status-strip { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; font-weight: 600; }
+.status-strip button { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line);
+  border-radius: 999px; background: var(--card); color: var(--ink-2); white-space: nowrap; transition: background-color 0.15s ease; }
+.status-strip button:hover { background: var(--subtle); }
+.status-strip button.urgent { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.status-strip button.urgent:hover { filter: brightness(1.08); }
+
 /* The name in the greeting is an input; the dotted underline shows it can be edited. */
 .name-input { border: 0; padding: 0; background: transparent; font-weight: 800; border-bottom: 2px dotted var(--line); border-radius: 0; }
 .name-input:hover { border-bottom-color: var(--muted); }
